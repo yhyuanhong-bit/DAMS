@@ -1,0 +1,69 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-base: #111316;
+  --color-surface-lowest: #0c0e11;
+  --color-surface-low: #1a1c1f;
+  --color-surface: #1e2023;
+  --color-surface-container: #252729;
+  --color-surface-high: #282a2d;
+  --color-surface-highest: #333538;
+  --color-surface-bright: #37393d;
+  --color-surface-tint: #00daf3;
+  --color-primary: #c3f5ff;
+  --color-primary-fixed: #9cf0ff;
+  --color-primary-container: #00e5ff;
+  --color-on-primary: #00363d;
+  --color-on-primary-container: #00626e;
+  --color-secondary: #ffb77a;
+  --color-secondary-container: #ff8f00;
+  --color-on-secondary: #4c2700;
+  --color-tertiary: #ffeac0;
+  --color-tertiary-container: #fec931;
+  --color-on-tertiary: #3e2e00;
+  --color-on-tertiary-container: #6f5500;
+  --color-error: #ffb4ab;
+  --color-error-container: #93000a;
+  --color-on-error: #690005;
+  --color-on-error-container: #ffdad6;
+  --color-on-surface: #e2e2e6;
+  --color-on-surface-variant: #bac9cc;
+  --color-outline: #849396;
+  --color-outline-variant: #3b494c;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --font-headline: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+  border-radius: 0;
+}
+
+body {
+  background-color: var(--color-base);
+  color: var(--color-on-surface);
+  font-family: var(--font-body);
+}
+
+::selection {
+  background-color: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.glass-panel {
+  background: oklch(from var(--color-surface) l c h / 0.7);
+  backdrop-filter: blur(24px);
+}
+
+.ghost-border {
+  border: 1px solid oklch(from var(--color-outline-variant) l c h / 0.15);
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+}

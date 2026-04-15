@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GIDC-Inventory Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Inter:wght@300;400;500;600&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-primary-fixed": "#001f24",
+                    "secondary-container": "#ff8f00",
+                    "primary": "#c3f5ff",
+                    "error": "#ffb4ab",
+                    "primary-fixed-dim": "#00daf3",
+                    "surface-container-low": "#1a1c1f",
+                    "on-secondary-fixed": "#2e1500",
+                    "on-surface": "#e2e2e6",
+                    "surface-container-lowest": "#0c0e11",
+                    "surface": "#111316",
+                    "tertiary-fixed": "#ffdf96",
+                    "on-tertiary-fixed": "#251a00",
+                    "on-surface-variant": "#bac9cc",
+                    "on-background": "#e2e2e6",
+                    "surface-container-highest": "#333538",
+                    "on-primary-container": "#00626e",
+                    "inverse-on-surface": "#2f3034",
+                    "tertiary-fixed-dim": "#f3bf26",
+                    "surface-container": "#1e2023",
+                    "primary-container": "#00e5ff",
+                    "on-error-container": "#ffdad6",
+                    "surface-bright": "#37393d",
+                    "outline-variant": "#3b494c",
+                    "on-secondary-container": "#623400",
+                    "secondary-fixed": "#ffdcc2",
+                    "on-tertiary-fixed-variant": "#594400",
+                    "primary-fixed": "#9cf0ff",
+                    "surface-variant": "#333538",
+                    "outline": "#849396",
+                    "error-container": "#93000a",
+                    "on-primary": "#00363d",
+                    "tertiary": "#ffeac0",
+                    "on-tertiary": "#3e2e00",
+                    "inverse-primary": "#006875",
+                    "background": "#111316",
+                    "surface-tint": "#00daf3",
+                    "on-secondary-fixed-variant": "#6d3a00",
+                    "surface-dim": "#111316",
+                    "on-primary-fixed-variant": "#004f58",
+                    "secondary": "#ffb77a",
+                    "tertiary-container": "#fec931",
+                    "on-tertiary-container": "#6f5500",
+                    "inverse-surface": "#e2e2e6",
+                    "secondary-fixed-dim": "#ffb77a",
+                    "on-secondary": "#4c2700",
+                    "surface-container-high": "#282a2d",
+                    "on-error": "#690005"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0px",
+                    "lg": "0px",
+                    "xl": "0px",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Space Grotesk"],
+                    "body": ["Inter"],
+                    "label": ["Inter"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #111316;
+            color: #e2e2e6;
+            font-family: 'Inter', sans-serif;
+        }
+        .font-space { font-family: 'Space Grotesk', sans-serif; }
+        .glass-panel {
+            background: rgba(30, 32, 35, 0.7);
+            backdrop-filter: blur(24px);
+        }
+        /* Custom horizontal wipe for loading effect simulation */
+        .wipe-in {
+            position: relative;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="flex min-h-screen overflow-x-hidden selection:bg-primary-container selection:text-on-primary-container">
+<!-- SideNavBar Component -->
+<aside class="fixed inset-y-0 left-0 flex flex-col bg-[#111316] docked full-height left-0 w-64 border-r-0 z-50">
+<div class="px-6 py-8 flex flex-col gap-1">
+<h1 class="text-xl font-bold text-[#c3f5ff] tracking-tighter uppercase font-headline">GIDC-Inventory</h1>
+<p class="font-['Space_Grotesk'] uppercase tracking-widest text-xs text-[#849396]">Central Admin</p>
+</div>
+<nav class="flex-1 px-3 space-y-1">
+<!-- Dashboard (Active) -->
+<a class="flex items-center px-3 py-3 font-['Space_Grotesk'] uppercase tracking-widest text-xs transition-all duration-300 text-[#00E5FF] bg-[#333538] border-l-4 border-[#00E5FF]" href="#">
+<span class="material-symbols-outlined mr-4" data-icon="dashboard">dashboard</span>
+                Dashboard
+            </a>
+<a class="flex items-center px-3 py-3 font-['Space_Grotesk'] uppercase tracking-widest text-xs transition-colors duration-200 text-[#849396] hover:text-[#c3f5ff] hover:bg-[#1a1c1f]" href="#">
+<span class="material-symbols-outlined mr-4" data-icon="inventory_2">inventory_2</span>
+                Inventory
+            </a>
+<a class="flex items-center px-3 py-3 font-['Space_Grotesk'] uppercase tracking-widest text-xs transition-colors duration-200 text-[#849396] hover:text-[#c3f5ff] hover:bg-[#1a1c1f]" href="#">
+<span class="material-symbols-outlined mr-4" data-icon="upload_file">upload_file</span>
+                Import/Staging
+            </a>
+<a class="flex items-center px-3 py-3 font-['Space_Grotesk'] uppercase tracking-widest text-xs transition-colors duration-200 text-[#849396] hover:text-[#c3f5ff] hover:bg-[#1a1c1f]" href="#">
+<span class="material-symbols-outlined mr-4" data-icon="dataset">dataset</span>
+                Data Centers
+            </a>
+<a class="flex items-center px-3 py-3 font-['Space_Grotesk'] uppercase tracking-widest text-xs transition-colors duration-200 text-[#849396] hover:text-[#c3f5ff] hover:bg-[#1a1c1f]" href="#">
+<span class="material-symbols-outlined mr-4" data-icon="settings">settings</span>
+                Settings
+            </a>
+</nav>
+<div class="p-6 border-t border-outline-variant/15 flex items-center gap-3">
+<div class="w-10 h-10 bg-surface-container-highest flex items-center justify-center">
+<img alt="User Profile Profile Picture" class="w-8 h-8" data-alt="high contrast studio portrait of a technology administrator in futuristic corporate attire, low-key lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtFP1t7v2nNHJjRTp75gkasm8mlBwh2YwU9aFZz72GjpSkQJAJMvrNyFngEMnSnq-v9Pr8MV2xJljCHMtCZ3Kyg_Z_u06rQGr87h8L30_c-2rYVh_hCzulR9DL_k6kpk7Pdo0K4HVLiANg7_GLVFxmQcceLbDXHvSWL01fhu9Nuf1_JIxR3bciypMyX-nkYVc9EwE4ne_NKnhPJkGcpEVI1ns0kBaXGrIV3trNbKfBbSqYg4PTT5O0HB0aSBqKQSZfkP60g0MYmRNu"/>
+</div>
+<div class="overflow-hidden">
+<p class="text-sm font-headline font-bold text-on-surface truncate">ADMIN_ALPHA_01</p>
+<p class="text-[10px] text-outline uppercase tracking-tighter">System Override Access</p>
+</div>
+</div>
+</aside>
+<main class="flex-1 ml-64 flex flex-col min-h-screen">
+<!-- TopAppBar Component -->
+<header class="flex justify-between items-center w-full px-6 py-4 border-b border-[#3b494c]/15 bg-[#111316]/70 backdrop-blur-xl sticky top-0 z-40">
+<div class="flex items-center gap-8 flex-1">
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-sm" data-icon="search">search</span>
+<input class="w-full bg-surface-container-lowest border-0 border-b border-outline/30 focus:border-primary-fixed focus:ring-0 text-xs font-label uppercase tracking-wider py-2 pl-10" placeholder="QUERY ASSET REGISTRY..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-4 text-outline">
+<button class="hover:text-[#c3f5ff] transition-transform duration-150 active:scale-95">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="hover:text-[#c3f5ff] transition-transform duration-150 active:scale-95">
+<span class="material-symbols-outlined" data-icon="filter_list">filter_list</span>
+</button>
+<button class="hover:text-[#c3f5ff] transition-transform duration-150 active:scale-95">
+<span class="material-symbols-outlined" data-icon="settings_input_component">settings_input_component</span>
+</button>
+</div>
+<div class="h-6 w-[1px] bg-outline-variant/30"></div>
+<div class="text-right">
+<p class="text-[10px] font-headline uppercase tracking-[0.2em] text-[#00E5FF]">Central Admin</p>
+<p class="text-xs font-bold text-on-surface">NODE_GIDC_EAST_04</p>
+</div>
+</div>
+</header>
+<!-- Main Content Area -->
+<div class="p-8 space-y-8 max-w-[1600px]">
+<!-- Bento Stats Grid -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+<!-- Data Centers -->
+<div class="bg-surface-container-low p-6 flex flex-col justify-between border-l-4 border-primary">
+<div class="flex justify-between items-start">
+<p class="text-[10px] font-headline uppercase tracking-widest text-outline">Total Data Centers</p>
+<span class="material-symbols-outlined text-primary" data-icon="hub">hub</span>
+</div>
+<div class="mt-4">
+<h2 class="text-4xl font-headline font-bold text-on-surface tracking-tighter">142</h2>
+<div class="flex items-center gap-2 mt-1">
+<span class="text-[10px] text-primary-container font-bold">+3.2%</span>
+<span class="text-[10px] text-outline uppercase">Global Expansion</span>
+</div>
+</div>
+</div>
+<!-- Total Servers -->
+<div class="bg-surface-container-low p-6 flex flex-col justify-between border-l-4 border-primary">
+<div class="flex justify-between items-start">
+<p class="text-[10px] font-headline uppercase tracking-widest text-outline">Total Active Servers</p>
+<span class="material-symbols-outlined text-primary" data-icon="dns">dns</span>
+</div>
+<div class="mt-4">
+<h2 class="text-4xl font-headline font-bold text-on-surface tracking-tighter">48,902</h2>
+<div class="flex items-center gap-2 mt-1">
+<span class="text-[10px] text-primary-container font-bold">OPTIMAL</span>
+<span class="text-[10px] text-outline uppercase">Cluster Health</span>
+</div>
+</div>
+</div>
+<!-- Data Accuracy -->
+<div class="bg-surface-container-low p-6 flex flex-col justify-between border-l-4 border-secondary">
+<div class="flex justify-between items-start">
+<p class="text-[10px] font-headline uppercase tracking-widest text-outline">Data Accuracy Index</p>
+<span class="material-symbols-outlined text-secondary" data-icon="verified">verified</span>
+</div>
+<div class="mt-4">
+<h2 class="text-4xl font-headline font-bold text-on-surface tracking-tighter">99.8%</h2>
+<div class="flex items-center gap-2 mt-1">
+<div class="w-full bg-surface-container-highest h-1">
+<div class="bg-secondary h-1 w-[99.8%] shadow-[0_0_8px_#ffb77a]"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Anomalous Events -->
+<div class="bg-surface-container-low p-6 flex flex-col justify-between border-l-4 border-error">
+<div class="flex justify-between items-start">
+<p class="text-[10px] font-headline uppercase tracking-widest text-outline">Anomalous Events</p>
+<span class="material-symbols-outlined text-error" data-icon="warning">warning</span>
+</div>
+<div class="mt-4">
+<h2 class="text-4xl font-headline font-bold text-error tracking-tighter">14</h2>
+<div class="flex items-center gap-2 mt-1">
+<span class="text-[10px] text-error font-bold font-headline uppercase">Critical Triage Required</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Global Map & Trends Asymmetric Row -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<!-- Distribution Map -->
+<div class="lg:col-span-2 bg-surface-container-low min-h-[500px] flex flex-col overflow-hidden group">
+<div class="p-6 flex justify-between items-center border-b border-outline-variant/10">
+<div>
+<h3 class="text-sm font-headline font-bold text-on-surface uppercase tracking-wider">Global Asset Distribution Map</h3>
+<p class="text-[10px] text-outline uppercase tracking-widest">Real-time Node Telemetry</p>
+</div>
+<div class="flex gap-2">
+<button class="bg-surface-container-highest px-3 py-1 text-[10px] font-bold uppercase tracking-tighter hover:bg-primary hover:text-on-primary transition-colors">Satellite</button>
+<button class="bg-primary px-3 py-1 text-[10px] font-bold uppercase tracking-tighter text-on-primary">Vector</button>
+</div>
+</div>
+<div class="flex-1 relative bg-[#0c0e11] grayscale opacity-80 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-700">
+<img class="w-full h-full object-cover mix-blend-screen" data-alt="stylized vector world map with glowing cyan data points and circuit-line connections on a deep dark slate background" data-location="Global" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAumWTAPNDP-xbEOMxzeQIL2qXnMVBck50jkBQw_jKDEK6cXK4Y-CEGlW0mh9EWI6ziwjIZrcKNS0Xg5FfMPwTowtqAtkUmiZ9dbeS6GIpDfkSMI34oZ41dw0yHSlyhq1LA4p0MIOa3TFtAhnHMIkeLV58Q8UVW2MVQD3dXB3Pn6yF_i-YKJigexifr2zyeBf1v-ienmqF8Vxd5iu5dsZTdeMLtM67pK3DyDS4EDh6HeenMC0qX1kW5Gdk1SBKwXhUrxCMEETUO0FWN"/>
+<!-- Map Overlay Tech -->
+<div class="absolute top-4 left-4 bg-surface/80 p-3 backdrop-blur-sm border-l-2 border-primary">
+<p class="text-[9px] font-headline text-primary uppercase mb-1">Active Regions</p>
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<div class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></div>
+<span class="text-[10px] text-on-surface">NA_EAST_01 (ONLINE)</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></div>
+<span class="text-[10px] text-on-surface">EU_WEST_04 (ONLINE)</span>
+</div>
+<div class="flex items-center gap-2 text-secondary">
+<div class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></div>
+<span class="text-[10px]">APAC_SOUTH_02 (MAINT)</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Anomalous Data Trend Chart -->
+<div class="bg-surface-container-low flex flex-col p-6 space-y-6">
+<div>
+<h3 class="text-sm font-headline font-bold text-on-surface uppercase tracking-wider">Anomalous Data Trend</h3>
+<p class="text-[10px] text-outline uppercase tracking-widest">24H Window Analytics</p>
+</div>
+<div class="flex-1 flex flex-col justify-end gap-2">
+<!-- Simulated Bar Chart -->
+<div class="flex items-baseline gap-1 h-48">
+<div class="flex-1 bg-surface-container-highest hover:bg-primary transition-colors h-[40%]"></div>
+<div class="flex-1 bg-surface-container-highest hover:bg-primary transition-colors h-[55%]"></div>
+<div class="flex-1 bg-surface-container-highest hover:bg-primary transition-colors h-[30%]"></div>
+<div class="flex-1 bg-surface-container-highest hover:bg-primary transition-colors h-[80%]"></div>
+<div class="flex-1 bg-error/40 hover:bg-error transition-colors h-[95%]"></div>
+<div class="flex-1 bg-surface-container-highest hover:bg-primary transition-colors h-[60%]"></div>
+<div class="flex-1 bg-surface-container-highest hover:bg-primary transition-colors h-[45%]"></div>
+<div class="flex-1 bg-surface-container-highest hover:bg-primary transition-colors h-[50%]"></div>
+<div class="flex-1 bg-surface-container-highest hover:bg-primary transition-colors h-[35%]"></div>
+<div class="flex-1 bg-surface-container-highest hover:bg-primary transition-colors h-[25%]"></div>
+</div>
+<div class="flex justify-between text-[8px] text-outline font-headline uppercase">
+<span>00:00</span>
+<span>06:00</span>
+<span>12:00</span>
+<span>18:00</span>
+<span>23:59</span>
+</div>
+</div>
+<div class="space-y-4 pt-4 border-t border-outline-variant/10">
+<div class="flex justify-between items-center">
+<span class="text-[10px] text-outline uppercase">Peak Anomaly</span>
+<span class="text-xs font-bold text-error">0.42ms Drift</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-[10px] text-outline uppercase">Baseline Drift</span>
+<span class="text-xs font-bold text-primary">Normal</span>
+</div>
+<button class="w-full py-2 bg-surface-container-highest text-xs font-headline font-bold uppercase tracking-[0.15em] border-b-2 border-primary-container hover:bg-primary-container hover:text-on-primary-container transition-all">Export Analysis</button>
+</div>
+</div>
+</div>
+<!-- Recent Imports Table Section -->
+<div class="bg-surface-container-low overflow-hidden">
+<div class="p-6 flex justify-between items-center bg-surface-container-highest/30">
+<h3 class="text-sm font-headline font-bold text-on-surface uppercase tracking-wider">Recent Imports Registry</h3>
+<button class="text-[10px] text-primary font-bold uppercase tracking-widest flex items-center gap-1 hover:underline">
+                        View Full Ledger <span class="material-symbols-outlined text-[14px]" data-icon="open_in_new">open_in_new</span>
+</button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead class="bg-surface-container-highest text-[10px] font-headline uppercase text-outline">
+<tr>
+<th class="px-6 py-3 font-medium">Batch ID</th>
+<th class="px-6 py-3 font-medium">Origin Node</th>
+<th class="px-6 py-3 font-medium">Asset Count</th>
+<th class="px-6 py-3 font-medium">Status</th>
+<th class="px-6 py-3 font-medium text-right">Timestamp</th>
+</tr>
+</thead>
+<tbody class="text-xs">
+<!-- Slotted rows as per Design System -->
+<tr class="bg-surface group hover:bg-surface-container-high transition-colors">
+<td class="px-6 py-4 font-mono text-primary">#IMP-8821-XA</td>
+<td class="px-6 py-4 text-on-surface">FRA-CENTRAL-01</td>
+<td class="px-6 py-4">1,402 Units</td>
+<td class="px-6 py-4">
+<span class="bg-primary-container/20 text-primary-container px-2 py-0.5 text-[9px] font-bold uppercase tracking-tighter">Validated</span>
+</td>
+<td class="px-6 py-4 text-right text-outline">2023.10.24 14:22:01</td>
+</tr>
+<tr class="h-1"><td colspan="5"></td></tr> <!-- Gap bleed through -->
+<tr class="bg-surface group hover:bg-surface-container-high transition-colors">
+<td class="px-6 py-4 font-mono text-primary">#IMP-8822-ZB</td>
+<td class="px-6 py-4 text-on-surface">LON-SOUTH-09</td>
+<td class="px-6 py-4">840 Units</td>
+<td class="px-6 py-4">
+<span class="bg-secondary-container/20 text-secondary-container px-2 py-0.5 text-[9px] font-bold uppercase tracking-tighter">Processing</span>
+</td>
+<td class="px-6 py-4 text-right text-outline">2023.10.24 14:15:45</td>
+</tr>
+<tr class="h-1"><td colspan="5"></td></tr>
+<tr class="bg-surface group hover:bg-surface-container-high transition-colors">
+<td class="px-6 py-4 font-mono text-primary">#IMP-8819-CC</td>
+<td class="px-6 py-4 text-on-surface">NYC-EAST-02</td>
+<td class="px-6 py-4">2,110 Units</td>
+<td class="px-6 py-4">
+<span class="bg-error-container/20 text-error px-2 py-0.5 text-[9px] font-bold uppercase tracking-tighter">Conflict Detected</span>
+</td>
+<td class="px-6 py-4 text-right text-outline">2023.10.24 13:58:12</td>
+</tr>
+<tr class="h-1"><td colspan="5"></td></tr>
+<tr class="bg-surface group hover:bg-surface-container-high transition-colors">
+<td class="px-6 py-4 font-mono text-primary">#IMP-8815-FD</td>
+<td class="px-6 py-4 text-on-surface">SGP-MAIN-01</td>
+<td class="px-6 py-4">122 Units</td>
+<td class="px-6 py-4">
+<span class="bg-primary-container/20 text-primary-container px-2 py-0.5 text-[9px] font-bold uppercase tracking-tighter">Validated</span>
+</td>
+<td class="px-6 py-4 text-right text-outline">2023.10.24 12:44:30</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- System Footer Ticker -->
+<footer class="mt-auto bg-surface-container-lowest border-t border-outline-variant/15 px-8 py-3 flex justify-between items-center">
+<div class="flex items-center gap-8 overflow-hidden whitespace-nowrap">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 bg-primary rounded-full animate-ping"></span>
+<span class="text-[9px] font-headline uppercase tracking-[0.2em] text-outline">System Pulse: <span class="text-on-surface">98.4% Efficiency</span></span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[9px] font-headline uppercase tracking-[0.2em] text-outline">Latency: <span class="text-on-surface">12ms Global Avg</span></span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[9px] font-headline uppercase tracking-[0.2em] text-outline">Uptime: <span class="text-on-surface">412D 14H 02M</span></span>
+</div>
+</div>
+<div class="text-[9px] font-headline uppercase tracking-[0.2em] text-outline opacity-50">
+                GIDC_V.4.2.0_STABLE
+            </div>
+</footer>
+</main>
+<!-- FAB Suppression: On main dashboard context, we might show a primary global action -->
+<button class="fixed bottom-8 right-8 w-14 h-14 bg-primary text-on-primary flex items-center justify-center shadow-[0_0_20px_rgba(0,218,243,0.3)] hover:scale-110 transition-transform z-50">
+<span class="material-symbols-outlined" data-icon="add" style="font-variation-settings: 'FILL' 1;">add</span>
+</button>
+</body></html>

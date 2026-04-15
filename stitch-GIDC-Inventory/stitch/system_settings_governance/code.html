@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Settings | GIDC-Inventory</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;900&amp;family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-primary-fixed": "#001f24",
+                    "secondary-container": "#ff8f00",
+                    "primary": "#c3f5ff",
+                    "error": "#ffb4ab",
+                    "primary-fixed-dim": "#00daf3",
+                    "surface-container-low": "#1a1c1f",
+                    "on-secondary-fixed": "#2e1500",
+                    "on-surface": "#e2e2e6",
+                    "surface-container-lowest": "#0c0e11",
+                    "surface": "#111316",
+                    "tertiary-fixed": "#ffdf96",
+                    "on-tertiary-fixed": "#251a00",
+                    "on-surface-variant": "#bac9cc",
+                    "on-background": "#e2e2e6",
+                    "surface-container-highest": "#333538",
+                    "on-primary-container": "#00626e",
+                    "inverse-on-surface": "#2f3034",
+                    "tertiary-fixed-dim": "#f3bf26",
+                    "surface-container": "#1e2023",
+                    "primary-container": "#00e5ff",
+                    "on-error-container": "#ffdad6",
+                    "surface-bright": "#37393d",
+                    "outline-variant": "#3b494c",
+                    "on-secondary-container": "#623400",
+                    "secondary-fixed": "#ffdcc2",
+                    "on-tertiary-fixed-variant": "#594400",
+                    "primary-fixed": "#9cf0ff",
+                    "surface-variant": "#333538",
+                    "outline": "#849396",
+                    "error-container": "#93000a",
+                    "on-primary": "#00363d",
+                    "tertiary": "#ffeac0",
+                    "on-tertiary": "#3e2e00",
+                    "inverse-primary": "#006875",
+                    "background": "#111316",
+                    "surface-tint": "#00daf3",
+                    "on-secondary-fixed-variant": "#6d3a00",
+                    "surface-dim": "#111316",
+                    "on-primary-fixed-variant": "#004f58",
+                    "secondary": "#ffb77a",
+                    "tertiary-container": "#fec931",
+                    "on-tertiary-container": "#6f5500",
+                    "inverse-surface": "#e2e2e6",
+                    "secondary-fixed-dim": "#ffb77a",
+                    "on-secondary": "#4c2700",
+                    "surface-container-high": "#282a2d",
+                    "on-error": "#690005"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0px",
+                    "lg": "0px",
+                    "xl": "0px",
+                    "full": "0px"
+            },
+            "fontFamily": {
+                    "headline": ["Space Grotesk"],
+                    "body": ["Inter"],
+                    "label": ["Inter"]
+            }
+          },
+        }
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #111316;
+            color: #e2e2e6;
+            font-family: 'Inter', sans-serif;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="antialiased overflow-hidden">
+<!-- SideNavBar (from JSON) -->
+<nav class="fixed inset-y-0 left-0 flex flex-col bg-[#111316] docked full-height left-0 w-64 border-r-0 z-50">
+<div class="p-6">
+<div class="text-xl font-bold text-[#c3f5ff] tracking-tighter uppercase font-['Space_Grotesk']">GIDC-Inventory</div>
+<div class="font-['Space_Grotesk'] uppercase tracking-widest text-[10px] text-[#849396] mt-1">Central Admin</div>
+</div>
+<div class="flex-1 px-3 space-y-1 mt-4">
+<!-- Dashboard -->
+<a class="flex items-center px-3 py-3 text-[#849396] hover:text-[#c3f5ff] hover:bg-[#1a1c1f] transition-colors duration-200 font-['Space_Grotesk'] uppercase tracking-widest text-xs" href="#">
+<span class="material-symbols-outlined mr-3 text-lg">dashboard</span>
+                Dashboard
+            </a>
+<!-- Inventory -->
+<a class="flex items-center px-3 py-3 text-[#849396] hover:text-[#c3f5ff] hover:bg-[#1a1c1f] transition-colors duration-200 font-['Space_Grotesk'] uppercase tracking-widest text-xs" href="#">
+<span class="material-symbols-outlined mr-3 text-lg">inventory_2</span>
+                Inventory
+            </a>
+<!-- Import/Staging -->
+<a class="flex items-center px-3 py-3 text-[#849396] hover:text-[#c3f5ff] hover:bg-[#1a1c1f] transition-colors duration-200 font-['Space_Grotesk'] uppercase tracking-widest text-xs" href="#">
+<span class="material-symbols-outlined mr-3 text-lg">upload_file</span>
+                Import/Staging
+            </a>
+<!-- Data Centers -->
+<a class="flex items-center px-3 py-3 text-[#849396] hover:text-[#c3f5ff] hover:bg-[#1a1c1f] transition-colors duration-200 font-['Space_Grotesk'] uppercase tracking-widest text-xs" href="#">
+<span class="material-symbols-outlined mr-3 text-lg">dataset</span>
+                Data Centers
+            </a>
+<!-- Settings (ACTIVE) -->
+<a class="flex items-center px-3 py-3 text-[#00E5FF] bg-[#333538] border-l-4 border-[#00E5FF] font-['Space_Grotesk'] uppercase tracking-widest text-xs" href="#">
+<span class="material-symbols-outlined mr-3 text-lg">settings</span>
+                Settings
+            </a>
+</div>
+<div class="p-6 bg-[#1a1c1f] mt-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 bg-surface-container-highest border border-outline-variant/30 flex items-center justify-center">
+<img alt="User Profile Profile Picture" class="w-full h-full object-cover" data-alt="Close-up portrait of a professional male administrator in a dark tech environment with blue ambient lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAzjSBkgwVBemGltpNS2qrkUGbwnrJbZQHl0NqbyfzRPpKnWQ2lD-lWbwHdTq9wwkzQB4pvgZBovo7yDO0YzQ9NSTDye0ato-Quo9PWKXKB-cgUlO0zX2rDiaiaJKS0hWM9zPPYKyenjRCDA1Wj_p6M2E7qqCYXBMYOrQCdghgIHW8sNMBR2SPcWKI6x8ryyRM1iUskFzsIT6bOfdMn3KemHQUuEg3Tf9DxGyP4fSAgedyVM_N5bsHly3o-miJlr5GPBNsTMUPnxiEo"/>
+</div>
+<div>
+<p class="text-xs font-bold text-on-surface">SYS_ADMIN_01</p>
+<p class="text-[10px] text-outline">ROOT ACCESS</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- TopAppBar (from JSON) -->
+<header class="fixed top-0 right-0 left-64 bg-[#111316]/70 backdrop-blur-xl z-50 flex justify-between items-center px-6 py-4 border-b border-[#3b494c]/15">
+<div class="flex items-center gap-8">
+<div class="flex items-center bg-surface-container-lowest border-b border-outline/30 px-4 py-2 w-96">
+<span class="material-symbols-outlined text-outline text-lg mr-3">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm text-on-surface w-full font-['Inter']" placeholder="Search dictionary or settings..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-4">
+<button class="text-[#849396] hover:text-[#c3f5ff] transition-transform duration-150 active:scale-95">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-[#849396] hover:text-[#c3f5ff] transition-transform duration-150 active:scale-95">
+<span class="material-symbols-outlined">filter_list</span>
+</button>
+<button class="text-[#849396] hover:text-[#c3f5ff] transition-transform duration-150 active:scale-95">
+<span class="material-symbols-outlined">settings_input_component</span>
+</button>
+</div>
+<div class="h-6 w-px bg-outline-variant/30"></div>
+<div class="text-[#00E5FF] font-['Space_Grotesk'] font-medium text-sm tracking-widest uppercase">Central Admin</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-64 pt-20 p-8 min-h-screen bg-surface overflow-y-auto no-scrollbar">
+<!-- Header Section -->
+<div class="mb-10 flex justify-between items-end">
+<div>
+<h1 class="text-4xl font-black font-headline tracking-tighter text-on-surface uppercase">Dictionary &amp; Organization</h1>
+<p class="text-outline mt-2 max-w-2xl font-body text-sm leading-relaxed">
+                    Manage the structural integrity of the GIDC-Inventory system. Define global hierarchies, normalize disparate brand data through dictionary mapping, and enforce RBAC protocols.
+                </p>
+</div>
+<div class="flex gap-4">
+<button class="bg-surface-container-highest text-on-surface px-6 py-2 font-headline text-xs tracking-widest uppercase hover:bg-surface-bright transition-colors border border-outline-variant/20">
+                    Export Schema
+                </button>
+<button class="bg-primary text-on-primary px-6 py-2 font-headline text-xs tracking-widest uppercase font-bold hover:brightness-110 transition-all shadow-[0_0_20px_rgba(0,229,255,0.2)]">
+                    Save Configuration
+                </button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-6 pb-12">
+<!-- Col 1: Hierarchy Tree (Narrow) -->
+<div class="col-span-12 lg:col-span-4 bg-surface-container-low border-l border-primary-fixed-dim/20 p-6">
+<div class="flex items-center justify-between mb-8">
+<h2 class="font-headline font-bold text-sm tracking-widest uppercase text-primary">Organizational Tree</h2>
+<span class="material-symbols-outlined text-primary text-sm">account_tree</span>
+</div>
+<div class="space-y-4 font-body">
+<!-- Global Node -->
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline text-lg">expand_more</span>
+<span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 1;">language</span>
+<span class="text-sm font-bold text-on-surface">Global Operations</span>
+</div>
+<div class="ml-6 space-y-4 border-l border-outline-variant/30 pl-6">
+<!-- North America -->
+<div class="space-y-3">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline text-lg">expand_more</span>
+<span class="material-symbols-outlined text-outline">apartment</span>
+<span class="text-sm text-on-surface">North America</span>
+</div>
+<div class="ml-6 space-y-2 border-l border-outline-variant/20 pl-6">
+<div class="flex items-center gap-3 py-1 px-2 bg-surface-container-highest/40">
+<span class="material-symbols-outlined text-primary text-xs">fiber_manual_record</span>
+<span class="text-xs text-on-surface">Data Center - VA1</span>
+</div>
+<div class="flex items-center gap-3 py-1 px-2 hover:bg-surface-container-highest/20 cursor-pointer">
+<span class="material-symbols-outlined text-outline text-xs">fiber_manual_record</span>
+<span class="text-xs text-on-surface">Data Center - CA4</span>
+</div>
+</div>
+</div>
+<!-- EMEA -->
+<div class="space-y-3">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline text-lg">chevron_right</span>
+<span class="material-symbols-outlined text-outline">apartment</span>
+<span class="text-sm text-on-surface">EMEA Region</span>
+</div>
+</div>
+<!-- APAC -->
+<div class="space-y-3">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline text-lg">chevron_right</span>
+<span class="material-symbols-outlined text-outline">apartment</span>
+<span class="text-sm text-on-surface">APAC Region</span>
+</div>
+</div>
+</div>
+</div>
+<button class="w-full mt-8 border border-dashed border-outline/30 py-3 text-[10px] font-headline tracking-[0.2em] uppercase text-outline hover:text-primary-container hover:border-primary-container/50 transition-all">
+                    Add New Node
+                </button>
+</div>
+<!-- Col 2: Dictionary Mapping (Wide) -->
+<div class="col-span-12 lg:col-span-8 space-y-6">
+<!-- Dictionary Table Module -->
+<div class="bg-surface-container-low p-1">
+<div class="bg-surface-container-highest p-4 flex justify-between items-center">
+<div class="flex items-center gap-4">
+<h2 class="font-headline font-bold text-sm tracking-widest uppercase text-on-surface">Mapping Dictionary</h2>
+<div class="flex gap-2">
+<span class="px-2 py-0.5 bg-primary-container text-on-primary-container text-[10px] font-bold uppercase">Brands</span>
+<span class="px-2 py-0.5 bg-surface-container text-outline text-[10px] font-bold uppercase">Departments</span>
+<span class="px-2 py-0.5 bg-surface-container text-outline text-[10px] font-bold uppercase">Units</span>
+</div>
+</div>
+<button class="text-primary-container flex items-center gap-2 hover:brightness-110">
+<span class="material-symbols-outlined text-sm">add_circle</span>
+<span class="text-[10px] font-headline font-bold tracking-widest uppercase">New Mapping</span>
+</button>
+</div>
+<div class="p-6">
+<table class="w-full text-left border-separate border-spacing-y-1">
+<thead>
+<tr class="bg-surface-container-low text-[10px] font-headline tracking-widest uppercase text-outline">
+<th class="px-4 py-3 font-medium">Source String</th>
+<th class="px-4 py-3 font-medium">Canonical Name</th>
+<th class="px-4 py-3 font-medium">Type</th>
+<th class="px-4 py-3 font-medium">Auto-Map</th>
+<th class="px-4 py-3 font-medium text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="font-body text-xs">
+<tr class="bg-surface hover:bg-surface-container transition-colors group">
+<td class="px-4 py-4 font-mono text-secondary">"HP-Enterprise"</td>
+<td class="px-4 py-4 font-bold text-on-surface">Hewlett Packard</td>
+<td class="px-4 py-4 text-outline">Brand</td>
+<td class="px-4 py-4">
+<div class="w-8 h-4 bg-primary-container/20 border border-primary-container flex items-center px-0.5">
+<div class="w-3 h-3 bg-primary-container"></div>
+</div>
+</td>
+<td class="px-4 py-4 text-right">
+<span class="material-symbols-outlined text-outline group-hover:text-primary cursor-pointer text-lg">more_vert</span>
+</td>
+</tr>
+<tr class="bg-surface hover:bg-surface-container transition-colors group">
+<td class="px-4 py-4 font-mono text-secondary">"GIDC_Infra_Ops"</td>
+<td class="px-4 py-4 font-bold text-on-surface">Infrastructure Operations</td>
+<td class="px-4 py-4 text-outline">Department</td>
+<td class="px-4 py-4">
+<div class="w-8 h-4 bg-surface-container-highest border border-outline/30 flex items-center justify-end px-0.5">
+<div class="w-3 h-3 bg-outline/50"></div>
+</div>
+</td>
+<td class="px-4 py-4 text-right">
+<span class="material-symbols-outlined text-outline group-hover:text-primary cursor-pointer text-lg">more_vert</span>
+</td>
+</tr>
+<tr class="bg-surface hover:bg-surface-container transition-colors group">
+<td class="px-4 py-4 font-mono text-secondary">"Cisco_Sys"</td>
+<td class="px-4 py-4 font-bold text-on-surface">Cisco Systems</td>
+<td class="px-4 py-4 text-outline">Brand</td>
+<td class="px-4 py-4">
+<div class="w-8 h-4 bg-primary-container/20 border border-primary-container flex items-center px-0.5">
+<div class="w-3 h-3 bg-primary-container"></div>
+</div>
+</td>
+<td class="px-4 py-4 text-right">
+<span class="material-symbols-outlined text-outline group-hover:text-primary cursor-pointer text-lg">more_vert</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Alias & Fuzzy Match Suggestions -->
+<div class="bg-surface-container-low p-6 border-t-2 border-secondary">
+<div class="flex items-center gap-3 mb-6">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<h2 class="font-headline font-bold text-sm tracking-widest uppercase text-on-surface">Alias Management &amp; Fuzzy Match</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Suggestion Card 1 -->
+<div class="bg-surface-container border border-outline-variant/10 p-4 relative overflow-hidden group">
+<div class="absolute top-0 right-0 p-2 bg-secondary/10 text-secondary text-[8px] font-black uppercase tracking-tighter">94% Confidence</div>
+<div class="flex flex-col gap-2">
+<span class="text-[10px] text-outline font-headline uppercase tracking-widest">Unmapped Import</span>
+<span class="font-mono text-sm text-on-surface">"Juniper-Network-Corp"</span>
+<span class="material-symbols-outlined text-outline text-sm my-1">subdirectory_arrow_right</span>
+<span class="text-[10px] text-outline font-headline uppercase tracking-widest">Suggested Alias For</span>
+<span class="font-bold text-sm text-primary">Juniper Networks</span>
+</div>
+<div class="flex gap-2 mt-4">
+<button class="flex-1 py-2 bg-secondary text-on-secondary text-[10px] font-black uppercase tracking-widest">Approve</button>
+<button class="px-4 py-2 bg-surface-container-highest text-outline text-[10px] font-black uppercase tracking-widest">Ignore</button>
+</div>
+</div>
+<!-- Suggestion Card 2 -->
+<div class="bg-surface-container border border-outline-variant/10 p-4 relative overflow-hidden group">
+<div class="absolute top-0 right-0 p-2 bg-secondary/10 text-secondary text-[8px] font-black uppercase tracking-tighter">88% Confidence</div>
+<div class="flex flex-col gap-2">
+<span class="text-[10px] text-outline font-headline uppercase tracking-widest">Unmapped Import</span>
+<span class="font-mono text-sm text-on-surface">"Dell_EMC_STORAGE"</span>
+<span class="material-symbols-outlined text-outline text-sm my-1">subdirectory_arrow_right</span>
+<span class="text-[10px] text-outline font-headline uppercase tracking-widest">Suggested Alias For</span>
+<span class="font-bold text-sm text-primary">Dell Technologies</span>
+</div>
+<div class="flex gap-2 mt-4">
+<button class="flex-1 py-2 bg-secondary text-on-secondary text-[10px] font-black uppercase tracking-widest">Approve</button>
+<button class="px-4 py-2 bg-surface-container-highest text-outline text-[10px] font-black uppercase tracking-widest">Ignore</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- RBAC Matrix (Full Width) -->
+<div class="col-span-12 bg-surface-container-low border-b-4 border-primary">
+<div class="p-8">
+<div class="flex items-center justify-between mb-8">
+<div>
+<h2 class="font-headline font-bold text-xl tracking-tighter uppercase text-on-surface">RBAC Matrix</h2>
+<p class="text-outline text-xs mt-1">Configure permission intersections between functional roles and system modules.</p>
+</div>
+<div class="flex gap-4">
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 bg-primary-container"></div>
+<span class="text-[10px] text-outline font-headline uppercase">Full Access</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 bg-secondary"></div>
+<span class="text-[10px] text-outline font-headline uppercase">Read Only</span>
+</div>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left">
+<thead>
+<tr>
+<th class="p-4 bg-surface-container-lowest border-r border-outline-variant/10 text-[10px] font-headline uppercase tracking-widest text-outline">Permission Key</th>
+<th class="p-4 text-center text-[10px] font-headline uppercase tracking-widest text-on-surface">System Admin</th>
+<th class="p-4 text-center text-[10px] font-headline uppercase tracking-widest text-on-surface">Site Manager</th>
+<th class="p-4 text-center text-[10px] font-headline uppercase tracking-widest text-on-surface">Audit Compliance</th>
+<th class="p-4 text-center text-[10px] font-headline uppercase tracking-widest text-on-surface">Inventory Op</th>
+<th class="p-4 text-center text-[10px] font-headline uppercase tracking-widest text-on-surface">Guest Viewer</th>
+</tr>
+</thead>
+<tbody class="font-body">
+<tr class="border-t border-outline-variant/10">
+<td class="p-4 bg-surface-container-lowest border-r border-outline-variant/10 text-xs font-bold text-on-surface">ORG_TREE_EDIT</td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 bg-primary-container"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 border border-outline/30"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 border border-outline/30"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 border border-outline/30"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 border border-outline/30"></div></td>
+</tr>
+<tr class="border-t border-outline-variant/10">
+<td class="p-4 bg-surface-container-lowest border-r border-outline-variant/10 text-xs font-bold text-on-surface">DICTIONARY_WRITE</td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 bg-primary-container"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 bg-primary-container"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 border border-outline/30"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 border border-outline/30"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 border border-outline/30"></div></td>
+</tr>
+<tr class="border-t border-outline-variant/10">
+<td class="p-4 bg-surface-container-lowest border-r border-outline-variant/10 text-xs font-bold text-on-surface">INVENTORY_VIEW_ALL</td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 bg-primary-container"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 bg-primary-container"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 bg-secondary"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 bg-primary-container"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 bg-secondary"></div></td>
+</tr>
+<tr class="border-t border-outline-variant/10">
+<td class="p-4 bg-surface-container-lowest border-r border-outline-variant/10 text-xs font-bold text-on-surface">AUDIT_LOG_EXPORT</td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 bg-primary-container"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 border border-outline/30"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 bg-primary-container"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 border border-outline/30"></div></td>
+<td class="p-4 text-center"><div class="mx-auto w-4 h-4 border border-outline/30"></div></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

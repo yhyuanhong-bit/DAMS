@@ -1,0 +1,14 @@
+{
+  "title": "System Overview",
+  "totalServers": "Total Servers",
+  "activeServers": "Active Servers",
+  "totalDataCenters": "Data Centers",
+  "totalOrganizations": "Organizations",
+  "avgPue": "Avg. PUE",
+  "totalPower": "Total Power",
+  "uptime": "System Uptime",
+  "serversByStatus": "Servers by Status",
+  "recentImports": "Recent Imports",
+  "orgDistribution": "Organization Distribution",
+  "anomalyDetection": "Anomaly Detection"
+}

@@ -1,0 +1,14 @@
+{
+  "title": "系统总览",
+  "totalServers": "服务器总数",
+  "activeServers": "运行中服务器",
+  "totalDataCenters": "机房数量",
+  "totalOrganizations": "组织数量",
+  "avgPue": "平均 PUE",
+  "totalPower": "总耗电量",
+  "uptime": "系统运行时间",
+  "serversByStatus": "服务器状态分布",
+  "recentImports": "近期导入",
+  "orgDistribution": "组织分布",
+  "anomalyDetection": "异常检测"
+}

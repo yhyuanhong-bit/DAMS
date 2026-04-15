@@ -1,0 +1,13 @@
+{
+  "overview": "總覽",
+  "dashboard": "儀表板",
+  "assets": "資產管理",
+  "inventory": "伺服器清單",
+  "dataCenters": "機房管理",
+  "governance": "治理",
+  "organizations": "組織架構",
+  "dictionary": "資料字典",
+  "importData": "資料匯入",
+  "admin": "系統管理",
+  "settings": "系統設定"
+}
