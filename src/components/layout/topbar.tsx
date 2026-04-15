@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { useUiStore } from '@/stores/ui-store'
 import { useAuthStore } from '@/stores/auth-store'
 import { useNotificationStore } from '@/stores/notification-store'
+import { NotificationDropdown } from './notification-dropdown'
 
 const LANGUAGES = [
   { code: 'zh-TW', label: '繁體中文' },
@@ -20,6 +21,7 @@ export function Topbar() {
   const setSidebarMobileOpen = useUiStore((s) => s.setSidebarMobileOpen)
   const [searchValue, setSearchValue] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -75,6 +77,28 @@ export function Topbar() {
     const nextIndex = (currentIndex + 1) % LANGUAGES.length
     i18n.changeLanguage(LANGUAGES[nextIndex].code)
   }
+
+  // Seed sample notifications on first mount
+  useEffect(() => {
+    const store = useNotificationStore.getState()
+    if (store.notifications.length > 0) return
+    const seeds = [
+      { id: 'n1', title: 'Anomaly Detected', message: 'Unusual network pattern in APAC_SOUTH_02 data center.', type: 'warning' as const, read: false, createdAt: new Date(Date.now() - 300_000).toISOString() },
+      { id: 'n2', title: 'Alias Approved', message: 'Brand alias "HPE" mapped to "Hewlett Packard Enterprise" approved.', type: 'success' as const, read: false, createdAt: new Date(Date.now() - 1_800_000).toISOString() },
+      { id: 'n3', title: 'Import Complete', message: 'Batch import of 142 servers finished with 3 corrections.', type: 'info' as const, read: false, createdAt: new Date(Date.now() - 3_600_000).toISOString() },
+      { id: 'n4', title: 'System Update', message: 'GIDC Inventory platform updated to v1.2.0.', type: 'info' as const, read: true, createdAt: new Date(Date.now() - 86_400_000).toISOString() },
+    ]
+    for (const seed of seeds) {
+      store.addNotification(seed)
+    }
+    // Correct unread count: addNotification increments for each, but some are read
+    const readCount = seeds.filter((s) => s.read).length
+    for (let i = 0; i < readCount; i++) {
+      // markAsRead decrements unreadCount by 1, but the notification is already read so find it
+      const readNotif = seeds.find((s) => s.read)
+      if (readNotif) useNotificationStore.getState().markAsRead(readNotif.id)
+    }
+  }, [])
 
   const currentLang = LANGUAGES.find((l) => l.code === i18n.language)
 
@@ -143,17 +167,21 @@ export function Topbar() {
           <span>{currentLang?.label}</span>
         </button>
 
-        <button
-          className="relative p-2 text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)] transition-colors"
-          aria-label="Notifications"
-        >
-          <span className="material-symbols-outlined text-[20px]">notifications</span>
-          {unreadCount > 0 ? (
-            <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center bg-[var(--color-error)] text-[9px] font-bold text-white px-1">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-          ) : null}
-        </button>
+        <div className="relative">
+          <button
+            onClick={() => setNotifOpen((prev) => !prev)}
+            className="relative p-2 text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)] transition-colors"
+            aria-label="Notifications"
+          >
+            <span className="material-symbols-outlined text-[20px]">notifications</span>
+            {unreadCount > 0 ? (
+              <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center bg-[var(--color-error)] text-[9px] font-bold text-white px-1">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            ) : null}
+          </button>
+          <NotificationDropdown open={notifOpen} onClose={() => setNotifOpen(false)} />
+        </div>
 
         {user ? (
           <div className="flex items-center gap-2 ml-2 pl-2 border-l border-[var(--color-outline-variant)]/20">

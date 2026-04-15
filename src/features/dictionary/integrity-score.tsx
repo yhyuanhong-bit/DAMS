@@ -1,7 +1,16 @@
 import { useTranslation } from 'react-i18next'
+import type { DictEntry } from '@/types'
 
-export function IntegrityScore() {
+interface IntegrityScoreProps {
+  readonly entries?: readonly DictEntry[]
+}
+
+export function IntegrityScore({ entries }: IntegrityScoreProps) {
   const { t } = useTranslation('dictionary')
+
+  const total = entries?.length ?? 0
+  const withAlias = entries?.filter((e) => e.aliasVals.length > 0).length ?? 0
+  const score = total > 0 ? ((withAlias / total) * 100).toFixed(1) : '0.0'
 
   return (
     <div className="relative bg-surface-container-low h-48 overflow-hidden group">
@@ -21,7 +30,7 @@ export function IntegrityScore() {
           {t('integrityScore')}
         </h5>
         <div className="flex items-center gap-2">
-          <span className="text-2xl font-bold text-white">99.2%</span>
+          <span className="text-2xl font-bold text-white">{score}%</span>
           <span className="material-symbols-outlined text-primary text-sm">verified</span>
         </div>
       </div>

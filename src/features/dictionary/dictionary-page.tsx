@@ -7,10 +7,15 @@ import { ErrorHeatmap } from './error-heatmap'
 import { AuditTimeline } from './audit-timeline'
 import { IntegrityScore } from './integrity-score'
 import { DictFormDialog } from './dict-form-dialog'
-import type { DictEntry, AliasRequest, AuditLog } from '@/types'
+import { useAuthStore } from '@/stores/auth-store'
+import { hasPermission } from '@/lib/permissions'
+import type { DictEntry, AliasRequest, AuditLog, UserRole } from '@/types'
 
 export function DictionaryPage() {
   const { t } = useTranslation('dictionary')
+  const user = useAuthStore((s) => s.user)
+  const role = (user?.role ?? 'guest_viewer') as UserRole
+  const canEditDict = hasPermission(role, 'canEditDictionary')
 
   const { data: entriesData } = useQuery({
     queryKey: ['dictionary', 'entries'],
@@ -83,21 +88,23 @@ export function DictionaryPage() {
         <div className="lg:w-1/3 flex flex-col gap-6">
           <ErrorHeatmap errors={errors} />
           <AuditTimeline events={timeline} />
-          <IntegrityScore />
+          <IntegrityScore entries={entries} />
         </div>
       </div>
-      <DictFormDialog
-        mode="create"
-        trigger={
-          <button
-            type="button"
-            className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center bg-[var(--color-primary-container)] text-[var(--color-on-primary-container)] hover:brightness-110 active:brightness-90 transition-all duration-150 shadow-[0_4px_16px_rgba(0,229,255,0.25)]"
-            title={t('manualMapping')}
-          >
-            <span className="material-symbols-outlined text-[24px]">add</span>
-          </button>
-        }
-      />
+      {canEditDict ? (
+        <DictFormDialog
+          mode="create"
+          trigger={
+            <button
+              type="button"
+              className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center bg-[var(--color-primary-container)] text-[var(--color-on-primary-container)] hover:brightness-110 active:brightness-90 transition-all duration-150 shadow-[0_4px_16px_rgba(0,229,255,0.25)]"
+              title={t('manualMapping')}
+            >
+              <span className="material-symbols-outlined text-[24px]">add</span>
+            </button>
+          }
+        />
+      ) : null}
     </section>
   )
 }

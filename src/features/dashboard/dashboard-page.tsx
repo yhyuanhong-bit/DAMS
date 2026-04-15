@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
-import { Fab } from '@/components/ui/fab'
 import { KpiCards } from './kpi-cards'
 import { WorldMap } from './world-map'
 import { AnomalyChart } from './anomaly-chart'
@@ -11,6 +12,8 @@ import type { DashboardStats, AnomalyDataPoint, RecentImport, OrgDistribution } 
 
 export function DashboardPage() {
   const { t } = useTranslation('common')
+  const navigate = useNavigate()
+  const [fabOpen, setFabOpen] = useState(false)
   const { data: statsData } = useQuery({
     queryKey: ['dashboard', 'stats'],
     queryFn: () => api.get<{ success: boolean; data: DashboardStats }>('/api/dashboard/stats'),
@@ -64,7 +67,38 @@ export function DashboardPage() {
 
       <SubsidiaryDistribution data={orgDistribution} />
 
-      <Fab icon="add" />
+      {/* Speed-dial FAB */}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col-reverse items-center gap-3">
+        <button
+          onClick={() => setFabOpen((p) => !p)}
+          className="flex h-14 w-14 items-center justify-center bg-[var(--color-primary-container)] text-[var(--color-on-primary-container)] hover:brightness-110 active:brightness-90 transition-all duration-150 shadow-[0_4px_16px_rgba(0,229,255,0.25)]"
+        >
+          <span
+            className="material-symbols-outlined text-[24px] transition-transform duration-200"
+            style={{ transform: fabOpen ? 'rotate(45deg)' : 'rotate(0deg)' }}
+          >
+            add
+          </span>
+        </button>
+        {fabOpen && (
+          <>
+            <button
+              onClick={() => { setFabOpen(false); navigate({ to: '/inventory' }) }}
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--color-surface-high)] border border-[var(--color-outline-variant)]/30 text-[var(--color-on-surface)] text-xs font-bold uppercase tracking-wider hover:bg-[var(--color-primary-container)] hover:text-[var(--color-on-primary-container)] transition-colors shadow-lg"
+            >
+              <span className="material-symbols-outlined text-sm">dns</span>
+              New Server
+            </button>
+            <button
+              onClick={() => { setFabOpen(false); navigate({ to: '/import' }) }}
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--color-surface-high)] border border-[var(--color-outline-variant)]/30 text-[var(--color-on-surface)] text-xs font-bold uppercase tracking-wider hover:bg-[var(--color-primary-container)] hover:text-[var(--color-on-primary-container)] transition-colors shadow-lg"
+            >
+              <span className="material-symbols-outlined text-sm">upload</span>
+              Import Data
+            </button>
+          </>
+        )}
+      </div>
     </div>
   )
 }

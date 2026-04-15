@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { OrgFormDialog } from './org-form-dialog'
 import { api } from '@/lib/api'
@@ -29,9 +29,40 @@ export function OrgDetailPanel({
   orgNode,
 }: OrgDetailPanelProps) {
   const { t } = useTranslation('organizations')
-  const [transferNotice, setTransferNotice] = useState(false)
+  const [transferOpen, setTransferOpen] = useState(false)
+  const [targetOrgCode, setTargetOrgCode] = useState('')
   const [decommConfirm, setDecommConfirm] = useState(false)
   const queryClient = useQueryClient()
+
+  const { data: orgTreeData } = useQuery({
+    queryKey: ['organizations'],
+    queryFn: () => api.get<{ success: boolean; data: readonly OrgNode[] }>('/api/organizations'),
+  })
+
+  const flatOrgs: readonly { code: string; name: string }[] = (() => {
+    const result: { code: string; name: string }[] = []
+    function walk(nodes: readonly OrgNode[]) {
+      for (const n of nodes) {
+        if (n.code !== orgNode?.code) {
+          result.push({ code: n.code, name: n.name })
+        }
+        if (n.children) walk(n.children)
+      }
+    }
+    if (orgTreeData?.data) walk(orgTreeData.data)
+    return result
+  })()
+
+  const transferMutation = useMutation({
+    mutationFn: ({ fromOrgCode, toOrgCode }: { fromOrgCode: string; toOrgCode: string }) =>
+      api.put<{ success: boolean; data: { transferred: number } }>('/api/servers/bulk-transfer', { fromOrgCode, toOrgCode }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['organizations'] })
+      queryClient.invalidateQueries({ queryKey: ['servers'] })
+      setTransferOpen(false)
+      setTargetOrgCode('')
+    },
+  })
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete<{ success: boolean }>(`/api/organizations/${id}`),
@@ -123,15 +154,53 @@ export function OrgDetailPanel({
         )}
         <button
           type="button"
-          onClick={() => {
-            setTransferNotice(true)
-            setTimeout(() => setTransferNotice(false), 3000)
-          }}
+          onClick={() => setTransferOpen(true)}
           className="w-full flex items-center justify-between px-4 py-3 border border-outline text-outline font-bold text-xs uppercase tracking-tighter hover:bg-surface-container-highest hover:text-white transition-all"
         >
           <span>{t('transferAssetOwnership')}</span>
           <span className="material-symbols-outlined text-sm">move_item</span>
         </button>
+        {transferOpen && orgNode && (
+          <div className="flex flex-col gap-3 p-4 border border-primary/30 bg-surface-container-highest/50">
+            <p className="text-xs font-bold text-on-surface">
+              Transfer all assets from <span className="text-primary">{orgNode.code}</span> to:
+            </p>
+            <select
+              value={targetOrgCode}
+              onChange={(e) => setTargetOrgCode(e.target.value)}
+              className="w-full bg-surface-container-lowest border-b border-outline/30 text-xs font-mono py-2 text-on-surface"
+            >
+              <option value="">Select target organization...</option>
+              {flatOrgs.map((o) => (
+                <option key={o.code} value={o.code}>
+                  {o.code} - {o.name}
+                </option>
+              ))}
+            </select>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => transferMutation.mutate({ fromOrgCode: orgNode.code, toOrgCode: targetOrgCode })}
+                disabled={!targetOrgCode || transferMutation.isPending}
+                className="flex-1 py-2 bg-primary text-on-primary text-[10px] font-bold uppercase disabled:opacity-50"
+              >
+                {transferMutation.isPending ? 'Transferring...' : 'Confirm Transfer'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setTransferOpen(false); setTargetOrgCode('') }}
+                className="flex-1 py-2 bg-surface-container-highest text-outline text-[10px] font-bold uppercase"
+              >
+                Cancel
+              </button>
+            </div>
+            {transferMutation.isSuccess && (
+              <p className="text-[10px] text-primary font-bold">
+                Transferred {(transferMutation.data as { data: { transferred: number } }).data.transferred} servers successfully.
+              </p>
+            )}
+          </div>
+        )}
         {orgNode ? (
           <OrgFormDialog
             mode="edit"
@@ -187,11 +256,6 @@ export function OrgDetailPanel({
           </button>
         )}
       </div>
-      {transferNotice && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-surface-container-highest text-on-surface px-6 py-3 text-sm font-bold border border-outline-variant/30 shadow-lg">
-          Asset ownership transfer will be available in a future update.
-        </div>
-      )}
     </aside>
   )
 }

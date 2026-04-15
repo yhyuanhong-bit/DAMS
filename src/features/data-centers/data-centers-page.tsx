@@ -65,6 +65,7 @@ export function DataCentersPage() {
             name={dc.name}
             location={dc.location}
             completionPercent={Math.round(dc.networkLoad * 100)}
+            dcId={dc.id}
           />
         ))}
       </div>

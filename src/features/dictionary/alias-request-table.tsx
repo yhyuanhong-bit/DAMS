@@ -29,6 +29,30 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
   const role = (user?.role ?? 'guest_viewer') as UserRole
   const canApprove = hasPermission(role, 'canApproveAliases')
   const [isExportingLog, setIsExportingLog] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+
+  const allSelected = requests.length > 0 && selectedIds.size === requests.length
+  const someSelected = selectedIds.size > 0 && selectedIds.size < requests.length
+
+  const toggleAll = () => {
+    if (allSelected) {
+      setSelectedIds(new Set())
+    } else {
+      setSelectedIds(new Set(requests.map((r) => r.id)))
+    }
+  }
+
+  const toggleOne = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }
 
   async function handleExportLog() {
     setIsExportingLog(true)
@@ -58,14 +82,17 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
 
   const bulkApproveMutation = useMutation({
     mutationFn: () => {
-      const highConf = requests.filter((r) => r.confidence >= 90)
+      const targets = selectedIds.size > 0
+        ? requests.filter((r) => selectedIds.has(r.id))
+        : requests.filter((r) => r.confidence >= 90)
       return Promise.all(
-        highConf.map((r) =>
+        targets.map((r) =>
           api.put<{ success: boolean }>(`/api/dictionary/requests/${r.id}`, { status: 'approved' }),
         ),
       )
     },
     onSuccess: () => {
+      setSelectedIds(new Set())
       queryClient.invalidateQueries({ queryKey: ['dictionary'] })
     },
   })
@@ -77,7 +104,12 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
           <span className="material-symbols-outlined text-xs">move_to_inbox</span>
           {t('newAliasRequests')}
         </h3>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          {selectedIds.size > 0 && (
+            <span className="bg-primary/20 text-primary text-[10px] font-bold px-2 py-0.5 font-mono">
+              {selectedIds.size} selected
+            </span>
+          )}
           {canApprove ? (
             <button
               type="button"
@@ -85,7 +117,11 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
               disabled={bulkApproveMutation.isPending}
               className="bg-primary text-on-primary px-4 py-1 text-[10px] font-bold uppercase hover:opacity-90 transition-opacity disabled:opacity-50"
             >
-              {bulkApproveMutation.isPending ? 'Approving...' : t('approveHighConfidence')}
+              {bulkApproveMutation.isPending
+                ? 'Approving...'
+                : selectedIds.size > 0
+                  ? `Approve ${selectedIds.size} Selected`
+                  : t('approveHighConfidence')}
             </button>
           ) : null}
           <button
@@ -101,7 +137,13 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
       <div className="space-y-1">
         <div className="grid grid-cols-12 gap-4 px-6 py-3 bg-surface-container-highest text-outline font-label text-[10px] uppercase tracking-widest">
           <div className="col-span-1 flex items-center">
-            <input type="checkbox" className="bg-transparent border-outline" readOnly />
+            <input
+              type="checkbox"
+              className="bg-transparent border-outline cursor-pointer"
+              checked={allSelected}
+              ref={(el) => { if (el) el.indeterminate = someSelected }}
+              onChange={toggleAll}
+            />
           </div>
           <div className="col-span-4">{t('proposedAlias')}</div>
           <div className="col-span-3">{t('targetStandard')}</div>
@@ -132,7 +174,12 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
               className={`grid grid-cols-12 gap-4 px-6 py-4 bg-surface-container-low hover:bg-surface-container transition-colors items-center group ${borderClass}`}
             >
               <div className="col-span-1">
-                <input type="checkbox" className="bg-transparent border-outline" readOnly />
+                <input
+                  type="checkbox"
+                  className="bg-transparent border-outline cursor-pointer"
+                  checked={selectedIds.has(req.id)}
+                  onChange={() => toggleOne(req.id)}
+                />
               </div>
               <div className="col-span-4 flex flex-col">
                 <span className="text-sm font-medium text-on-surface">{req.proposedAlias}</span>

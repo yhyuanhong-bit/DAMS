@@ -1,13 +1,28 @@
+import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { api } from '@/lib/api'
 
 interface DcStagingCardProps {
   readonly name: string
   readonly location: string
   readonly completionPercent: number
+  readonly dcId?: string
 }
 
-export function DcStagingCard({ name, location, completionPercent }: DcStagingCardProps) {
+export function DcStagingCard({ name, location, completionPercent, dcId }: DcStagingCardProps) {
   const { t } = useTranslation('dataCenters')
+  const queryClient = useQueryClient()
+  const [showConfirm, setShowConfirm] = useState(false)
+
+  const finalizeMutation = useMutation({
+    mutationFn: () =>
+      api.put<{ success: boolean }>(`/api/data-centers/${dcId}`, { status: 'operational' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['data-centers'] })
+      setShowConfirm(false)
+    },
+  })
 
   return (
     <div className="col-span-4 bg-surface-container-low p-1 transition-all duration-300 hover:bg-surface-container-highest">
@@ -29,9 +44,38 @@ export function DcStagingCard({ name, location, completionPercent }: DcStagingCa
             {t('complete', { percent: completionPercent })}
           </p>
         </div>
-        <button className="mt-auto w-full py-3 bg-surface-container-highest transition-colors text-[10px] font-bold uppercase tracking-widest text-primary">
-          {t('finalizeSetup')}
-        </button>
+        {showConfirm ? (
+          <div className="mt-auto flex flex-col gap-2 p-3 border border-primary/30 bg-surface-container-highest/50">
+            <p className="text-xs text-on-surface font-bold text-center">
+              Finalize &quot;{name}&quot; as operational?
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => finalizeMutation.mutate()}
+                disabled={finalizeMutation.isPending}
+                className="flex-1 py-2 bg-primary text-on-primary text-[10px] font-bold uppercase disabled:opacity-50"
+              >
+                {finalizeMutation.isPending ? 'Finalizing...' : 'Confirm'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowConfirm(false)}
+                className="flex-1 py-2 bg-surface-container-highest text-outline text-[10px] font-bold uppercase"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowConfirm(true)}
+            className="mt-auto w-full py-3 bg-surface-container-highest transition-colors text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary hover:text-on-primary"
+          >
+            {t('finalizeSetup')}
+          </button>
+        )}
       </div>
     </div>
   )

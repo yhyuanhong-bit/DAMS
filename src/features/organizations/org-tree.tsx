@@ -1,3 +1,4 @@
+import { useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface OrgTreeNode {
@@ -118,21 +119,41 @@ function TreeNode({
 
 export function OrgTree({ tree, selectedNodeId, onSelectNode }: OrgTreeProps) {
   const { t } = useTranslation('organizations')
+  const [scale, setScale] = useState(1.0)
+
+  const zoomIn = useCallback(() => setScale((s) => Math.min(2.0, s * 1.2)), [])
+  const zoomOut = useCallback(() => setScale((s) => Math.max(0.5, s / 1.2)), [])
+  const recenter = useCallback(() => setScale(1.0), [])
 
   return (
     <div className="flex-1 bg-surface-container-lowest relative overflow-auto border border-outline-variant/15">
       <div className="absolute top-4 left-4 z-20 flex gap-2">
-        <button className="bg-surface-container-highest p-2 hover:bg-primary-container hover:text-on-primary-container transition-colors">
+        <button
+          onClick={zoomIn}
+          className="bg-surface-container-highest p-2 hover:bg-primary-container hover:text-on-primary-container transition-colors"
+        >
           <span className="material-symbols-outlined text-sm">zoom_in</span>
         </button>
-        <button className="bg-surface-container-highest p-2 hover:bg-primary-container hover:text-on-primary-container transition-colors">
+        <button
+          onClick={zoomOut}
+          className="bg-surface-container-highest p-2 hover:bg-primary-container hover:text-on-primary-container transition-colors"
+        >
           <span className="material-symbols-outlined text-sm">zoom_out</span>
         </button>
-        <button className="bg-surface-container-highest p-2 hover:bg-primary-container hover:text-on-primary-container transition-colors">
+        <button
+          onClick={recenter}
+          className="bg-surface-container-highest p-2 hover:bg-primary-container hover:text-on-primary-container transition-colors"
+        >
           <span className="material-symbols-outlined text-sm">recenter</span>
         </button>
+        <span className="flex items-center text-[9px] font-mono text-outline ml-1">
+          {Math.round(scale * 100)}%
+        </span>
       </div>
-      <div className="p-12 min-w-max flex flex-col items-center">
+      <div
+        className="p-12 min-w-max flex flex-col items-center transition-transform duration-200"
+        style={{ transform: `scale(${scale})`, transformOrigin: 'top center' }}
+      >
         <TreeNode
           node={tree}
           selectedNodeId={selectedNodeId}

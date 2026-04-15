@@ -1,8 +1,20 @@
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { api } from '@/lib/api'
 import { Progress } from '@/components/ui/progress'
+import type { DashboardStats } from '@/types'
 
 export function TelemetrySummary() {
   const { t } = useTranslation('inventory')
+
+  const { data: statsData } = useQuery({
+    queryKey: ['dashboard', 'stats'],
+    queryFn: () => api.get<{ success: boolean; data: DashboardStats }>('/api/dashboard/stats'),
+  })
+
+  const stats = statsData?.data
+  const totalServers = stats?.totalServers ?? 0
+  const sanitizedCount = stats?.activeServers ?? 0
 
   const cards = [
     {
@@ -21,10 +33,10 @@ export function TelemetrySummary() {
     },
     {
       label: t('sanitizedEntries'),
-      value: '1,204',
+      value: sanitizedCount.toLocaleString(),
       unit: null,
       isPrimary: true,
-      subtitle: t('smartSanitizerActive'),
+      subtitle: `${totalServers.toLocaleString()} ${t('smartSanitizerActive')}`,
     },
     {
       label: t('globalLatency'),

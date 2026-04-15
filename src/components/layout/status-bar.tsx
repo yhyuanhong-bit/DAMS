@@ -1,8 +1,21 @@
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
+import { api } from '@/lib/api'
+import type { DashboardStats } from '@/types'
 
 export function StatusBar() {
   const { t } = useTranslation('common')
+
+  const { data: statsData } = useQuery({
+    queryKey: ['dashboard', 'stats'],
+    queryFn: () => api.get<{ success: boolean; data: DashboardStats }>('/api/dashboard/stats'),
+    staleTime: 60_000,
+  })
+
+  const stats = statsData?.data
+  const serverCount = stats?.totalServers ?? 0
+  const dcCount = stats?.totalDataCenters ?? 0
 
   return (
     <footer
@@ -17,7 +30,7 @@ export function StatusBar() {
           <span className="inline-block h-1.5 w-1.5 bg-emerald-500 animate-titan-pulse" />
           {t('allSystemsOperational')}
         </span>
-        <span>{t('uptime')} 99.97%</span>
+        <span>{serverCount} Servers / {dcCount} DCs</span>
         <span>{t('encryption')} AES-256</span>
       </div>
       <div className="flex items-center gap-4">

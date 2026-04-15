@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { api } from '@/lib/api'
+import type { DataCenter } from '@/types'
 
 interface RegionMarker {
   readonly name: string
@@ -8,15 +11,68 @@ interface RegionMarker {
   readonly y: string
 }
 
-const REGIONS: readonly RegionMarker[] = [
-  { name: 'NA_EAST_01', status: 'online', x: '25%', y: '35%' },
-  { name: 'EU_WEST_04', status: 'online', x: '48%', y: '30%' },
-  { name: 'APAC_SOUTH_02', status: 'maintenance', x: '75%', y: '55%' },
-]
+const COUNTRY_COORDS: Record<string, { x: number; y: number }> = {
+  'US': { x: 20, y: 35 },
+  'USA': { x: 20, y: 35 },
+  'United States': { x: 20, y: 35 },
+  'CA': { x: 18, y: 28 },
+  'Canada': { x: 18, y: 28 },
+  'TW': { x: 78, y: 45 },
+  'Taiwan': { x: 78, y: 45 },
+  'JP': { x: 82, y: 38 },
+  'Japan': { x: 82, y: 38 },
+  'CN': { x: 73, y: 40 },
+  'China': { x: 73, y: 40 },
+  'DE': { x: 50, y: 30 },
+  'Germany': { x: 50, y: 30 },
+  'GB': { x: 47, y: 28 },
+  'United Kingdom': { x: 47, y: 28 },
+  'FR': { x: 48, y: 32 },
+  'France': { x: 48, y: 32 },
+  'SG': { x: 74, y: 58 },
+  'Singapore': { x: 74, y: 58 },
+  'AU': { x: 82, y: 72 },
+  'Australia': { x: 82, y: 72 },
+  'IN': { x: 68, y: 48 },
+  'India': { x: 68, y: 48 },
+  'BR': { x: 32, y: 65 },
+  'Brazil': { x: 32, y: 65 },
+  'KR': { x: 80, y: 38 },
+  'South Korea': { x: 80, y: 38 },
+  'NL': { x: 49, y: 29 },
+  'Netherlands': { x: 49, y: 29 },
+}
+
+function dcToMarker(dc: DataCenter, idx: number): RegionMarker {
+  const coords = COUNTRY_COORDS[dc.country] ?? { x: 50 + idx * 5, y: 50 }
+  return {
+    name: dc.name,
+    status: dc.status === 'operational' ? 'online' : 'maintenance',
+    x: `${coords.x}%`,
+    y: `${coords.y}%`,
+  }
+}
 
 export function WorldMap() {
   const { t } = useTranslation('dashboard')
   const [viewMode, setViewMode] = useState<'satellite' | 'vector'>('vector')
+
+  const { data: dcData } = useQuery({
+    queryKey: ['data-centers'],
+    queryFn: () => api.get<{ success: boolean; data: readonly DataCenter[] }>('/api/data-centers'),
+  })
+
+  const REGIONS: readonly RegionMarker[] = useMemo(() => {
+    const dcs = dcData?.data ?? []
+    if (dcs.length === 0) {
+      return [
+        { name: 'NA_EAST_01', status: 'online' as const, x: '25%', y: '35%' },
+        { name: 'EU_WEST_04', status: 'online' as const, x: '48%', y: '30%' },
+        { name: 'APAC_SOUTH_02', status: 'maintenance' as const, x: '75%', y: '55%' },
+      ]
+    }
+    return dcs.map((dc, i) => dcToMarker(dc, i))
+  }, [dcData])
 
   return (
     <div className="lg:col-span-2 bg-[var(--color-surface-low)] min-h-[500px] flex flex-col overflow-hidden group">

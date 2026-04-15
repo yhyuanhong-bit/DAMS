@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import type { DataCenter, OrgNode } from '@/types'
+import type { DashboardStats, DataCenter, OrgNode } from '@/types'
 
 interface InventoryFiltersProps {
   readonly selectedOrg: string | null
@@ -45,6 +45,13 @@ export function InventoryFilters({
     queryKey: ['data-centers'],
     queryFn: () => api.get<{ success: boolean; data: readonly DataCenter[] }>('/api/data-centers'),
   })
+
+  const { data: statsData } = useQuery({
+    queryKey: ['dashboard', 'stats'],
+    queryFn: () => api.get<{ success: boolean; data: DashboardStats }>('/api/dashboard/stats'),
+  })
+
+  const dataAccuracy = statsData?.data?.dataAccuracyPercent ?? 98.2
 
   const organizations = orgData?.data ? flattenOrgCodes(orgData.data).filter((o) => o.code !== 'TITAN') : []
   const dataCenters = dcData?.data ?? []
@@ -154,7 +161,7 @@ export function InventoryFilters({
           <span className="material-symbols-outlined text-[var(--color-secondary)] text-lg">bolt</span>
         </div>
         <div className="text-3xl font-black font-headline tracking-tighter text-[var(--color-on-surface)]">
-          98.2<span className="text-sm font-normal text-[var(--color-outline)] ml-1">%</span>
+          {dataAccuracy.toFixed(1)}<span className="text-sm font-normal text-[var(--color-outline)] ml-1">%</span>
         </div>
         <p className="text-[10px] text-[var(--color-outline)] uppercase tracking-wider mt-1">
           {t('systemUptime')}
