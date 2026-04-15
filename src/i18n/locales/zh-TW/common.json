@@ -23,5 +23,16 @@
   "decommissioned": "已除役",
   "staging": "暫存",
   "pending": "待處理",
-  "operational": "運行中"
+  "operational": "運行中",
+  "verified": "已驗證",
+  "standby": "待命",
+  "down": "離線",
+  "systemStatusLabel": "系統狀態",
+  "allSystemsOperational": "系統正常",
+  "uptime": "運行時間",
+  "latency": "延遲",
+  "encryption": "加密",
+  "protocolVersion": "協定版本",
+  "loadingTelemetry": "載入遙測資料中...",
+  "loadingAssetData": "載入資產資料中..."
 }

@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: dams-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dams
+      POSTGRES_USER: dams
+      POSTGRES_PASSWORD: dams_secret
+    ports:
+      - "5434:5432"
+    volumes:
+      - dams-pgdata:/var/lib/postgresql/data
+
+volumes:
+  dams-pgdata:

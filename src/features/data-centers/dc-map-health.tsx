@@ -1,4 +1,8 @@
+import { useTranslation } from 'react-i18next'
+
 export function DcMapHealth() {
+  const { t } = useTranslation('dataCenters')
+
   return (
     <div className="col-span-4 bg-surface-container-low p-1 transition-all duration-300 hover:bg-surface-container-highest">
       <div className="bg-surface p-8 h-full flex flex-col border border-outline-variant/10">
@@ -23,17 +27,17 @@ export function DcMapHealth() {
           </div>
           <div className="absolute bottom-4 left-4 z-20">
             <p className="text-xs text-primary font-bold uppercase tracking-widest bg-surface/80 p-2 backdrop-blur-sm">
-              Global Node View
+              {t('globalNodeView')}
             </p>
           </div>
         </div>
         <div>
           <h4 className="text-white font-headline font-bold mb-4 uppercase tracking-tighter">
-            System Health
+            {t('systemHealth')}
           </h4>
           <div className="space-y-3">
             <div className="flex justify-between text-[10px] uppercase tracking-widest">
-              <span className="text-outline">Thermal Efficiency</span>
+              <span className="text-outline">{t('thermalEfficiency')}</span>
               <span className="text-primary">98.2%</span>
             </div>
             <div className="w-full h-[2px] bg-surface-container-highest">
@@ -43,7 +47,7 @@ export function DcMapHealth() {
               />
             </div>
             <div className="flex justify-between text-[10px] uppercase tracking-widest mt-4">
-              <span className="text-outline">Network Load</span>
+              <span className="text-outline">{t('networkLoad')}</span>
               <span className="text-secondary">74.1%</span>
             </div>
             <div className="w-full h-[2px] bg-surface-container-highest">

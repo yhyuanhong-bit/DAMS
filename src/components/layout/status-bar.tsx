@@ -1,6 +1,9 @@
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
 export function StatusBar() {
+  const { t } = useTranslation('common')
+
   return (
     <footer
       className={cn(
@@ -12,10 +15,10 @@ export function StatusBar() {
       <div className="flex items-center gap-4">
         <span className="flex items-center gap-1">
           <span className="inline-block h-1.5 w-1.5 bg-emerald-500 animate-titan-pulse" />
-          SYS NOMINAL
+          {t('allSystemsOperational')}
         </span>
-        <span>UPTIME 99.97%</span>
-        <span>ENC AES-256</span>
+        <span>{t('uptime')} 99.97%</span>
+        <span>{t('encryption')} AES-256</span>
       </div>
       <div className="flex items-center gap-4">
         <span>TITAN CTRL v1.0.0</span>

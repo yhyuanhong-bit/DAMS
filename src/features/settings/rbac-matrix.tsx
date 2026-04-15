@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 interface RbacRow {
   readonly permissionKey: string
   readonly roles: {
@@ -12,14 +14,6 @@ interface RbacRow {
 interface RbacMatrixProps {
   readonly rows: readonly RbacRow[]
 }
-
-const ROLE_HEADERS = [
-  'System Admin',
-  'Site Manager',
-  'Audit Compliance',
-  'Inventory Op',
-  'Guest Viewer',
-] as const
 
 const ROLE_KEYS = [
   'systemAdmin',
@@ -52,26 +46,36 @@ function PermissionCell({ access }: { readonly access: string }) {
 }
 
 export function RbacMatrix({ rows }: RbacMatrixProps) {
+  const { t } = useTranslation('settings')
+
+  const roleHeaders = [
+    t('systemAdmin'),
+    t('siteManager'),
+    t('auditCompliance'),
+    t('inventoryOp'),
+    t('guestViewer'),
+  ]
+
   return (
     <div className="col-span-12 bg-surface-container-low border-b-4 border-primary">
       <div className="p-8">
         <div className="flex items-center justify-between mb-8">
           <div>
             <h2 className="font-headline font-bold text-xl tracking-tighter uppercase text-on-surface">
-              RBAC Matrix
+              {t('rbacMatrix')}
             </h2>
             <p className="text-outline text-xs mt-1">
-              Configure permission intersections between functional roles and system modules.
+              {t('rbacDescription')}
             </p>
           </div>
           <div className="flex gap-4">
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-primary-container" />
-              <span className="text-[10px] text-outline font-headline uppercase">Full Access</span>
+              <span className="text-[10px] text-outline font-headline uppercase">{t('fullAccess')}</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-secondary" />
-              <span className="text-[10px] text-outline font-headline uppercase">Read Only</span>
+              <span className="text-[10px] text-outline font-headline uppercase">{t('readOnly')}</span>
             </div>
           </div>
         </div>
@@ -80,9 +84,9 @@ export function RbacMatrix({ rows }: RbacMatrixProps) {
             <thead>
               <tr>
                 <th className="p-4 bg-surface-container-lowest border-r border-outline-variant/10 text-[10px] font-headline uppercase tracking-widest text-outline">
-                  Permission Key
+                  {t('permissionKey')}
                 </th>
-                {ROLE_HEADERS.map((header) => (
+                {roleHeaders.map((header) => (
                   <th
                     key={header}
                     className="p-4 text-center text-[10px] font-headline uppercase tracking-widest text-on-surface"

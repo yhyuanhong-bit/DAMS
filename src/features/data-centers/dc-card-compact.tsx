@@ -1,3 +1,7 @@
+import { useTranslation } from 'react-i18next'
+import { DcFormDialog } from './dc-form-dialog'
+import type { DataCenter } from '@/types'
+
 interface DcCardCompactProps {
   readonly name: string
   readonly location: string
@@ -5,6 +9,7 @@ interface DcCardCompactProps {
   readonly factory: string
   readonly servers: string
   readonly ownerUnit: string
+  readonly dataCenter?: DataCenter
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -19,7 +24,9 @@ export function DcCardCompact({
   factory,
   servers,
   ownerUnit,
+  dataCenter,
 }: DcCardCompactProps) {
+  const { t } = useTranslation('dataCenters')
   const badgeStyle = STATUS_STYLES[status] ?? 'bg-surface-container-highest text-outline'
 
   return (
@@ -31,25 +38,42 @@ export function DcCardCompact({
           >
             {status}
           </span>
-          <h3 className="text-2xl font-headline font-semibold text-white">{name}</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-2xl font-headline font-semibold text-white">{name}</h3>
+            {dataCenter && (
+              <DcFormDialog
+                mode="edit"
+                dataCenter={dataCenter}
+                trigger={
+                  <button
+                    type="button"
+                    className="text-outline hover:text-primary transition-colors"
+                    title="Edit data center"
+                  >
+                    <span className="material-symbols-outlined text-base">edit</span>
+                  </button>
+                }
+              />
+            )}
+          </div>
           <p className="text-outline text-sm">{location}</p>
         </div>
         <div className="space-y-4 mb-8">
           <div className="flex justify-between border-b border-outline-variant/10 pb-2">
-            <span className="text-outline text-[10px] uppercase">Factory</span>
+            <span className="text-outline text-[10px] uppercase">{t('factory')}</span>
             <span className="text-white text-xs font-bold">{factory}</span>
           </div>
           <div className="flex justify-between border-b border-outline-variant/10 pb-2">
-            <span className="text-outline text-[10px] uppercase">Servers</span>
+            <span className="text-outline text-[10px] uppercase">{t('servers')}</span>
             <span className="text-white text-xs font-bold">{servers}</span>
           </div>
           <div className="flex justify-between border-b border-outline-variant/10 pb-2">
-            <span className="text-outline text-[10px] uppercase">Owner</span>
+            <span className="text-outline text-[10px] uppercase">{t('owner')}</span>
             <span className="text-white text-xs font-bold">{ownerUnit}</span>
           </div>
         </div>
         <button className="mt-auto w-full py-3 border border-outline hover:bg-surface-container-high transition-colors text-[10px] font-bold uppercase tracking-widest text-on-surface">
-          Manage Assets
+          {t('manageAssets')}
         </button>
       </div>
     </div>

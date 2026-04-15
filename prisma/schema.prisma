@@ -1,0 +1,187 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Organization hierarchy (tree structure)
+model Organization {
+  id        String   @id @default(cuid())
+  level     String   // Group, SubGroup, BG, BU
+  name      String
+  code      String   @unique
+  parentId  String?
+  parent    Organization?  @relation("OrgHierarchy", fields: [parentId], references: [id])
+  children  Organization[] @relation("OrgHierarchy")
+  dataCenters DataCenter[]
+  users     User[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([parentId])
+  @@index([level])
+}
+
+// Standard dictionary for data governance
+model Dictionary {
+  id          String   @id @default(cuid())
+  category    String   // Country, Brand, Dept, Status, Unit
+  standardVal String
+  aliasVals   String[] // Array of alias strings
+  autoMap     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([category, standardVal])
+  @@index([category])
+}
+
+// Data center / facility
+model DataCenter {
+  id              String   @id @default(cuid())
+  name            String   @unique
+  location        String
+  country         String
+  factory         String?
+  building        String?
+  floor           String?
+  ownerUnitCode   String
+  ownerOrg        Organization? @relation(fields: [ownerUnitCode], references: [code])
+  status          String   @default("operational") // operational, maintenance, staging
+  thermalEfficiency Float  @default(0)
+  networkLoad     Float    @default(0)
+  servers         Server[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status])
+  @@index([ownerUnitCode])
+}
+
+// Physical server (core asset)
+model Server {
+  sn              String   @id // Serial number (forced uppercase)
+  assetTag        String?
+  brand           String
+  model           String
+  mgmtIp          String?
+  dataCenterId    String?
+  dataCenter      DataCenter? @relation(fields: [dataCenterId], references: [id])
+  subGroup        String
+  businessGroup   String
+  businessDivision String
+  status          String   @default("active") // active, standby, down, standardized
+  uploaderUnitCode String
+  lastModifiedBy  String?
+  sanitized       Boolean  @default(false)
+  // Hardware specs
+  cpuModel        String?
+  cpuCores        Int?
+  cpuThreads      Int?
+  cpuClockGhz     Float?
+  cpuUtilization  Float?
+  memoryTotalTb   Float?
+  memoryType      String?
+  memoryModules   String?
+  memoryUtilization Float?
+  storageTotalTb  Float?
+  storageType     String?
+  storageRaidConfig String?
+  networkInterfaces Json?  // JSON array of interfaces
+  originalData    Json?    // Original upload data for audit
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  lifecycleEvents LifecycleEvent[]
+
+  @@index([status])
+  @@index([dataCenterId])
+  @@index([businessGroup])
+  @@index([uploaderUnitCode])
+}
+
+// Lifecycle audit trail
+model LifecycleEvent {
+  id        String   @id @default(cuid())
+  serverId  String
+  server    Server   @relation(fields: [serverId], references: [sn])
+  event     String
+  actor     String
+  detail    String
+  createdAt DateTime @default(now())
+
+  @@index([serverId])
+  @@index([createdAt])
+}
+
+// User accounts with RBAC
+model User {
+  id            String   @id @default(cuid())
+  username      String   @unique
+  passwordHash  String
+  name          String
+  role          String   // central_admin, subgroup_admin, audit_compliance, inventory_operator, guest_viewer
+  orgCode       String
+  org           Organization? @relation(fields: [orgCode], references: [code])
+  clearanceLevel Int     @default(1)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([role])
+  @@index([orgCode])
+}
+
+// Alias requests (dictionary governance workflow)
+model AliasRequest {
+  id              String   @id @default(cuid())
+  proposedAlias   String
+  targetStandard  String
+  confidence      Float
+  requestor       String
+  region          String
+  status          String   @default("pending") // pending, approved, rejected
+  reviewedBy      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status])
+}
+
+// Import staging area
+model StagingRow {
+  id              String   @id @default(cuid())
+  batchId         String
+  assetId         String
+  type            String
+  location        String
+  sourceAlias     String
+  status          String   @default("ready") // ready, auto_corrected, action_required
+  correctedValue  String?
+  originalValue   String?
+  matchConfidence Float?
+  suggestedMatch  String?
+  committed       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@index([batchId])
+  @@index([status])
+}
+
+// Audit log for all system actions
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String   // create, update, delete, login, approve, reject, import
+  entity    String   // server, datacenter, organization, dictionary, user
+  entityId  String?
+  actor     String
+  detail    String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([actor])
+  @@index([createdAt])
+}

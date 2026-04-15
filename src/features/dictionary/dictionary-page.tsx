@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
-import { Fab } from '@/components/ui/fab'
 import { DictStatsRow } from './dict-stats-row'
 import { AliasRequestTable } from './alias-request-table'
 import { ErrorHeatmap } from './error-heatmap'
 import { AuditTimeline } from './audit-timeline'
 import { IntegrityScore } from './integrity-score'
+import { DictFormDialog } from './dict-form-dialog'
 import type { DictEntry, AliasRequest, AuditLog } from '@/types'
 
 export function DictionaryPage() {
@@ -86,7 +86,18 @@ export function DictionaryPage() {
           <IntegrityScore />
         </div>
       </div>
-      <Fab icon="add" title={t('manualMapping')} />
+      <DictFormDialog
+        mode="create"
+        trigger={
+          <button
+            type="button"
+            className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center bg-[var(--color-primary-container)] text-[var(--color-on-primary-container)] hover:brightness-110 active:brightness-90 transition-all duration-150 shadow-[0_4px_16px_rgba(0,229,255,0.25)]"
+            title={t('manualMapping')}
+          >
+            <span className="material-symbols-outlined text-[24px]">add</span>
+          </button>
+        }
+      />
     </section>
   )
 }

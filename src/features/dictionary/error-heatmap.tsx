@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 interface ErrorItem {
   readonly type: string
   readonly percentage: number
@@ -8,10 +10,12 @@ interface ErrorHeatmapProps {
 }
 
 export function ErrorHeatmap({ errors }: ErrorHeatmapProps) {
+  const { t } = useTranslation('dictionary')
+
   return (
     <div className="bg-surface-container-low p-6 flex flex-col gap-4">
       <h4 className="font-headline text-xs font-bold uppercase tracking-[0.2em] text-primary">
-        Most Common Errors
+        {t('mostCommonErrors')}
       </h4>
       <div className="space-y-4">
         {errors.map((error) => (

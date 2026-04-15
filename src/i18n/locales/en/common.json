@@ -23,5 +23,16 @@
   "decommissioned": "Decommissioned",
   "staging": "Staging",
   "pending": "Pending",
-  "operational": "Operational"
+  "operational": "Operational",
+  "verified": "Verified",
+  "standby": "Standby",
+  "down": "Down",
+  "systemStatusLabel": "System Status",
+  "allSystemsOperational": "SYS Nominal",
+  "uptime": "Uptime",
+  "latency": "Latency",
+  "encryption": "Encryption",
+  "protocolVersion": "Protocol Version",
+  "loadingTelemetry": "Loading telemetry...",
+  "loadingAssetData": "Loading asset data..."
 }

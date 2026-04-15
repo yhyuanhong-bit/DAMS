@@ -23,5 +23,16 @@
   "decommissioned": "已退役",
   "staging": "暂存",
   "pending": "待处理",
-  "operational": "运行中"
+  "operational": "运行中",
+  "verified": "已验证",
+  "standby": "待命",
+  "down": "离线",
+  "systemStatusLabel": "系统状态",
+  "allSystemsOperational": "系统正常",
+  "uptime": "运行时间",
+  "latency": "延迟",
+  "encryption": "加密",
+  "protocolVersion": "协议版本",
+  "loadingTelemetry": "加载遥测数据中...",
+  "loadingAssetData": "加载资产数据中..."
 }

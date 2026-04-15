@@ -1,3 +1,9 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { DictFormDialog } from './dict-form-dialog'
+import { api } from '@/lib/api'
+import type { DictEntry } from '@/types'
+
 interface AliasRequest {
   readonly id: string
   readonly proposedAlias: string
@@ -13,19 +19,49 @@ interface AliasRequestTableProps {
 }
 
 export function AliasRequestTable({ requests }: AliasRequestTableProps) {
+  const { t } = useTranslation('dictionary')
+  const queryClient = useQueryClient()
+
+  const reviewMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: 'approved' | 'rejected' }) =>
+      api.put<{ success: boolean }>(`/api/dictionary/requests/${id}`, { status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dictionary'] })
+    },
+  })
+
+  const bulkApproveMutation = useMutation({
+    mutationFn: () => {
+      const highConf = requests.filter((r) => r.confidence >= 90)
+      return Promise.all(
+        highConf.map((r) =>
+          api.put<{ success: boolean }>(`/api/dictionary/requests/${r.id}`, { status: 'approved' }),
+        ),
+      )
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dictionary'] })
+    },
+  })
+
   return (
     <div className="lg:w-2/3 flex flex-col gap-6">
       <div className="flex justify-between items-center bg-surface-container py-3 px-4">
         <h3 className="font-headline text-sm font-bold tracking-widest uppercase flex items-center gap-2">
           <span className="material-symbols-outlined text-xs">move_to_inbox</span>
-          New Alias Requests
+          {t('newAliasRequests')}
         </h3>
         <div className="flex gap-2">
-          <button className="bg-primary text-on-primary px-4 py-1 text-[10px] font-bold uppercase hover:opacity-90 transition-opacity">
-            Approve High Confidence
+          <button
+            type="button"
+            onClick={() => bulkApproveMutation.mutate()}
+            disabled={bulkApproveMutation.isPending}
+            className="bg-primary text-on-primary px-4 py-1 text-[10px] font-bold uppercase hover:opacity-90 transition-opacity disabled:opacity-50"
+          >
+            {bulkApproveMutation.isPending ? 'Approving...' : t('approveHighConfidence')}
           </button>
           <button className="border border-outline px-4 py-1 text-[10px] font-bold uppercase hover:bg-surface-container-highest transition-colors">
-            Export Log
+            {t('exportLog')}
           </button>
         </div>
       </div>
@@ -34,10 +70,10 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
           <div className="col-span-1 flex items-center">
             <input type="checkbox" className="bg-transparent border-outline" readOnly />
           </div>
-          <div className="col-span-4">Proposed Alias</div>
-          <div className="col-span-3">Target Standard</div>
-          <div className="col-span-2 text-center">Confidence</div>
-          <div className="col-span-2 text-right">Actions</div>
+          <div className="col-span-4">{t('proposedAlias')}</div>
+          <div className="col-span-3">{t('targetStandard')}</div>
+          <div className="col-span-2 text-center">{t('confidence')}</div>
+          <div className="col-span-2 text-right">{t('actions')}</div>
         </div>
         {requests.map((req) => {
           const isLow = req.confidence < 70
@@ -45,6 +81,17 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
           const confText = isLow ? 'text-secondary' : 'text-primary'
           const targetText = isLow ? 'text-secondary italic' : 'text-primary'
           const borderClass = isLow ? 'border-l-2 border-secondary' : ''
+
+          // Build a DictEntry-like object for the edit dialog
+          const editEntry: DictEntry = {
+            id: req.id,
+            category: 'Brand',
+            standardVal: req.targetStandard,
+            aliasVals: [req.proposedAlias],
+            autoMap: true,
+            createdAt: '',
+            updatedAt: '',
+          }
 
           return (
             <div
@@ -57,7 +104,7 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
               <div className="col-span-4 flex flex-col">
                 <span className="text-sm font-medium text-on-surface">{req.proposedAlias}</span>
                 <span className="text-[10px] text-outline font-mono uppercase tracking-tighter">
-                  Region: {req.region} / Requestor: {req.requestor}
+                  {t('region')}: {req.region} / {t('requestor')}: {req.requestor}
                 </span>
               </div>
               <div className="col-span-3">
@@ -73,15 +120,37 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
                 </div>
               </div>
               <div className="col-span-2 flex justify-end gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                <span className="material-symbols-outlined text-primary cursor-pointer text-lg">
-                  check_circle
-                </span>
-                <span className="material-symbols-outlined text-secondary cursor-pointer text-lg">
-                  edit_square
-                </span>
-                <span className="material-symbols-outlined text-outline cursor-pointer text-lg">
-                  cancel
-                </span>
+                <button
+                  type="button"
+                  onClick={() => reviewMutation.mutate({ id: req.id, status: 'approved' })}
+                  disabled={reviewMutation.isPending}
+                  title="Approve"
+                >
+                  <span className="material-symbols-outlined text-primary cursor-pointer text-lg hover:scale-110 transition-transform">
+                    check_circle
+                  </span>
+                </button>
+                <DictFormDialog
+                  mode="edit"
+                  entry={editEntry}
+                  trigger={
+                    <button type="button" title="Edit">
+                      <span className="material-symbols-outlined text-secondary cursor-pointer text-lg hover:scale-110 transition-transform">
+                        edit_square
+                      </span>
+                    </button>
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() => reviewMutation.mutate({ id: req.id, status: 'rejected' })}
+                  disabled={reviewMutation.isPending}
+                  title="Reject"
+                >
+                  <span className="material-symbols-outlined text-outline cursor-pointer text-lg hover:scale-110 transition-transform">
+                    cancel
+                  </span>
+                </button>
               </div>
             </div>
           )

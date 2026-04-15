@@ -13,21 +13,8 @@ declare module '@tanstack/react-router' {
   }
 }
 
-async function enableMocking() {
-  if (import.meta.env.VITE_ENABLE_MSW !== 'true') {
-    return
-  }
-
-  const { worker } = await import('./mocks/browser')
-  return worker.start({
-    onUnhandledRequest: 'bypass',
-  })
-}
-
-enableMocking().then(() => {
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <RouterProvider router={router} />
-    </StrictMode>,
-  )
-})
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <RouterProvider router={router} />
+  </StrictMode>,
+)

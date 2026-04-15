@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 interface OrgTreeNode {
   readonly id: string
   readonly name: string
@@ -17,11 +19,13 @@ function TreeNode({
   selectedNodeId,
   onSelectNode,
   depth,
+  t,
 }: {
   readonly node: OrgTreeNode
   readonly selectedNodeId: string
   readonly onSelectNode: (id: string) => void
   readonly depth: number
+  readonly t: (key: string) => string
 }) {
   const isSelected = node.id === selectedNodeId
   const hasChildren = node.children && node.children.length > 0
@@ -36,7 +40,7 @@ function TreeNode({
           onClick={() => onSelectNode(node.id)}
         >
           <div className="text-[10px] text-primary-fixed uppercase tracking-widest mb-1">
-            Corporate Group
+            {t('corporateGroup')}
           </div>
           <div className="text-sm font-headline font-bold">{node.name}</div>
           {hasChildren && (
@@ -53,6 +57,7 @@ function TreeNode({
                 selectedNodeId={selectedNodeId}
                 onSelectNode={onSelectNode}
                 depth={depth + 1}
+                t={t}
               />
             ))}
           </div>
@@ -70,14 +75,14 @@ function TreeNode({
           onClick={() => onSelectNode(node.id)}
         >
           <div className="text-[10px] text-outline uppercase tracking-widest mb-1">
-            Regional Hub
+            {t('regionalHub')}
           </div>
           <div className="text-sm font-headline font-medium">{node.name}</div>
           <div className="flex justify-between items-center mt-3">
             <span
               className={`text-[10px] px-1 ${isSelected ? 'bg-primary-container/20 text-primary-fixed' : 'bg-surface-container-highest text-outline'}`}
             >
-              {node.assetCount} ASSETS
+              {node.assetCount} {t('assets')}
             </span>
             <span className="material-symbols-outlined text-xs text-outline">hub</span>
           </div>
@@ -91,6 +96,7 @@ function TreeNode({
                 selectedNodeId={selectedNodeId}
                 onSelectNode={onSelectNode}
                 depth={depth + 1}
+                t={t}
               />
             ))}
           </div>
@@ -104,13 +110,15 @@ function TreeNode({
       className={`w-48 p-3 border border-outline-variant/50 hover:bg-surface-container transition-colors cursor-pointer ${isSelected ? 'bg-surface-container-highest/40 border-l-2 border-l-primary-container node-active' : 'bg-surface-container-low'}`}
       onClick={() => onSelectNode(node.id)}
     >
-      <div className="text-[9px] text-outline uppercase mb-1">Business Unit</div>
+      <div className="text-[9px] text-outline uppercase mb-1">{t('businessUnit')}</div>
       <div className="text-xs font-headline font-semibold">{node.name}</div>
     </div>
   )
 }
 
 export function OrgTree({ tree, selectedNodeId, onSelectNode }: OrgTreeProps) {
+  const { t } = useTranslation('organizations')
+
   return (
     <div className="flex-1 bg-surface-container-lowest relative overflow-auto border border-outline-variant/15">
       <div className="absolute top-4 left-4 z-20 flex gap-2">
@@ -130,6 +138,7 @@ export function OrgTree({ tree, selectedNodeId, onSelectNode }: OrgTreeProps) {
           selectedNodeId={selectedNodeId}
           onSelectNode={onSelectNode}
           depth={0}
+          t={t}
         />
       </div>
     </div>

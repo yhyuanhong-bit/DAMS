@@ -1,3 +1,4 @@
+import { useState, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
@@ -7,11 +8,24 @@ import { StagingTable } from './staging-table'
 import { AiSuggestionCards } from './ai-suggestion-cards'
 import type { StagingRow } from '@/types'
 
+interface UploadSummary {
+  readonly batchId: string
+  readonly totalRows: number
+  readonly ready: number
+  readonly autoCorrected: number
+  readonly actionRequired: number
+}
+
 export function ImportPage() {
   const { t } = useTranslation('import')
+  const [currentBatchId, setCurrentBatchId] = useState<string | null>(null)
+
   const { data } = useQuery({
-    queryKey: ['import', 'staging'],
-    queryFn: () => api.get<{ success: boolean; data: readonly StagingRow[] }>('/api/import/staging'),
+    queryKey: ['import', 'staging', currentBatchId],
+    queryFn: () => {
+      const params = currentBatchId ? `?batchId=${currentBatchId}` : ''
+      return api.get<{ success: boolean; data: readonly StagingRow[] }>(`/api/import/staging${params}`)
+    },
   })
 
   const stagingRows = data?.data ?? []
@@ -21,6 +35,10 @@ export function ImportPage() {
   const waitCount = stagingRows.filter((r) => r.status === 'action_required').length
   const totalRows = stagingRows.length
   const validationProgress = totalRows > 0 ? Math.round(((readyCount + autoCount) / totalRows) * 100) : 0
+
+  const handleUploadComplete = useCallback((summary: UploadSummary) => {
+    setCurrentBatchId(summary.batchId)
+  }, [])
 
   // Map staging rows to expected format for StagingTable
   const formattedRows = stagingRows.map((row) => ({
@@ -32,6 +50,7 @@ export function ImportPage() {
     correctedAlias: row.correctedValue ?? undefined,
     matchPercent: row.matchConfidence ? Math.round(row.matchConfidence * 100) : undefined,
     status: row.status === 'auto_corrected' ? 'auto-corrected' as const : row.status === 'action_required' ? 'action-required' as const : 'ready' as const,
+    batchId: row.batchId,
   }))
 
   // Build suggestions from action_required rows that have suggestedMatch
@@ -56,7 +75,7 @@ export function ImportPage() {
           </p>
         </section>
         <div className="grid grid-cols-12 gap-6">
-          <UploadZone />
+          <UploadZone onUploadComplete={handleUploadComplete} />
           <PreprocessTelemetry
             validationProgress={validationProgress}
             passCount={readyCount}
@@ -65,7 +84,7 @@ export function ImportPage() {
             totalRows={totalRows}
           />
         </div>
-        <StagingTable rows={formattedRows} />
+        <StagingTable rows={formattedRows} batchId={currentBatchId ?? undefined} />
       </div>
       <AiSuggestionCards suggestions={suggestions} />
     </div>

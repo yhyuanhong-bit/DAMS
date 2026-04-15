@@ -110,6 +110,7 @@ export function OrganizationsPage() {
           inventoryCount={'-'}
           primaryRegion={selectedNode?.level ?? ''}
           contacts={[]}
+          orgNode={selectedNode ?? undefined}
         />
       </section>
     </div>

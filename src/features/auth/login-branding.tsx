@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 export function LoginBranding() {
   const { t } = useTranslation('auth')
+  const { t: tc } = useTranslation('common')
 
   return (
     <div className="hidden lg:flex flex-col col-span-5 pr-12 space-y-8">
@@ -10,7 +11,7 @@ export function LoginBranding() {
           TITAN CONTROL
         </h1>
         <p className="font-headline text-xl text-[var(--color-outline-variant)] tracking-[0.2em] font-medium mt-2">
-          {t('loginSubtitle', 'GIDC-Inventory System')}
+          {t('loginSubtitle')}
         </p>
       </div>
 
@@ -31,11 +32,11 @@ export function LoginBranding() {
 
       <div className="flex gap-4">
         <div className="bg-[var(--color-surface-low)] px-4 py-2 border-l border-[var(--color-primary)]/30">
-          <p className="text-[10px] text-[var(--color-outline-variant)] uppercase tracking-tighter">Uptime</p>
+          <p className="text-[10px] text-[var(--color-outline-variant)] uppercase tracking-tighter">{tc('uptime')}</p>
           <p className="font-headline text-sm text-[var(--color-on-surface)]">99.999%</p>
         </div>
         <div className="bg-[var(--color-surface-low)] px-4 py-2 border-l border-[var(--color-primary)]/30">
-          <p className="text-[10px] text-[var(--color-outline-variant)] uppercase tracking-tighter">Latency</p>
+          <p className="text-[10px] text-[var(--color-outline-variant)] uppercase tracking-tighter">{tc('latency')}</p>
           <p className="font-headline text-sm text-[var(--color-on-surface)]">4.2ms</p>
         </div>
       </div>

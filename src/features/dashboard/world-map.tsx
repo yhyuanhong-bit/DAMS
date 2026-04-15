@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface RegionMarker {
   readonly name: string
@@ -14,6 +15,7 @@ const REGIONS: readonly RegionMarker[] = [
 ]
 
 export function WorldMap() {
+  const { t } = useTranslation('dashboard')
   const [viewMode, setViewMode] = useState<'satellite' | 'vector'>('vector')
 
   return (
@@ -21,10 +23,10 @@ export function WorldMap() {
       <div className="p-6 flex justify-between items-center border-b border-[var(--color-outline-variant)]/10">
         <div>
           <h3 className="text-sm font-headline font-bold text-[var(--color-on-surface)] uppercase tracking-wider">
-            Global Asset Distribution Map
+            {t('globalAssetDistribution')}
           </h3>
           <p className="text-[10px] text-[var(--color-outline)] uppercase tracking-widest">
-            Real-time Node Telemetry
+            {t('realTimeNodeTelemetry')}
           </p>
         </div>
         <div className="flex gap-2">
@@ -36,7 +38,7 @@ export function WorldMap() {
                 : 'bg-[var(--color-surface-highest)] hover:bg-[var(--color-primary)] hover:text-[var(--color-on-primary)]'
             }`}
           >
-            Satellite
+            {t('satellite')}
           </button>
           <button
             onClick={() => setViewMode('vector')}
@@ -46,7 +48,7 @@ export function WorldMap() {
                 : 'bg-[var(--color-surface-highest)] hover:bg-[var(--color-primary)] hover:text-[var(--color-on-primary)]'
             }`}
           >
-            Vector
+            {t('vector')}
           </button>
         </div>
       </div>
@@ -109,7 +111,7 @@ export function WorldMap() {
 
         {/* Legend overlay */}
         <div className="absolute top-4 left-4 bg-[var(--color-surface)]/80 p-3 backdrop-blur-sm border-l-2 border-[var(--color-primary)]">
-          <p className="text-[9px] font-headline text-[var(--color-primary)] uppercase mb-1">Active Regions</p>
+          <p className="text-[9px] font-headline text-[var(--color-primary)] uppercase mb-1">{t('activeRegions')}</p>
           <div className="space-y-1">
             {REGIONS.map((region) => (
               <div key={region.name} className="flex items-center gap-2">
@@ -127,7 +129,7 @@ export function WorldMap() {
                       : 'text-[var(--color-secondary)]'
                   }`}
                 >
-                  {region.name} ({region.status === 'online' ? 'ONLINE' : 'MAINT'})
+                  {region.name} ({region.status === 'online' ? t('online') : t('maint')})
                 </span>
               </div>
             ))}

@@ -1,30 +1,33 @@
+import { useTranslation } from 'react-i18next'
 import { Progress } from '@/components/ui/progress'
 
 export function TelemetrySummary() {
+  const { t } = useTranslation('inventory')
+
   const cards = [
     {
-      label: 'Total Power Draw',
+      label: t('powerDraw'),
       value: '14.2',
       unit: 'MW',
       progress: 65,
       progressVariant: 'primary' as const,
     },
     {
-      label: 'Network Load',
+      label: t('networkLoad'),
       value: '840',
       unit: 'Gbps',
       progress: 42,
       progressVariant: 'warning' as const,
     },
     {
-      label: 'Sanitized Entries',
+      label: t('sanitizedEntries'),
       value: '1,204',
       unit: null,
       isPrimary: true,
-      subtitle: 'Smart Sanitizer Active',
+      subtitle: t('smartSanitizerActive'),
     },
     {
-      label: 'Global Latency',
+      label: t('globalLatency'),
       value: '12',
       unit: 'ms',
       subtitle: 'Standard deviation: 0.4ms',

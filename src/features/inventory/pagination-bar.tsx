@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
 interface PaginationBarProps {
@@ -15,12 +16,13 @@ export function PaginationBar({
   itemsShown,
   onPageChange,
 }: PaginationBarProps) {
+  const { t } = useTranslation('inventory')
   const pages = Array.from({ length: Math.min(totalPages, 5) }, (_, i) => i + 1)
 
   return (
     <div className="p-4 border-t border-[var(--color-outline-variant)]/10 flex justify-between items-center bg-[var(--color-surface-low)]">
       <div className="text-[10px] font-mono text-[var(--color-outline)]">
-        SHOWING {itemsShown} OF {totalItems} NODES
+        {t('showingNodes', { shown: itemsShown, total: totalItems })}
       </div>
       <div className="flex gap-1">
         <button

@@ -1,3 +1,7 @@
+import { useTranslation } from 'react-i18next'
+import { DcFormDialog } from './dc-form-dialog'
+import type { DataCenter } from '@/types'
+
 interface DcCardFeaturedProps {
   readonly name: string
   readonly location: string
@@ -8,6 +12,7 @@ interface DcCardFeaturedProps {
   readonly floor: string
   readonly ownerUnit: string
   readonly teamAvatars: readonly string[]
+  readonly dataCenter?: DataCenter
 }
 
 export function DcCardFeatured({
@@ -20,7 +25,10 @@ export function DcCardFeatured({
   floor,
   ownerUnit,
   teamAvatars,
+  dataCenter,
 }: DcCardFeaturedProps) {
+  const { t } = useTranslation('dataCenters')
+
   return (
     <div className="col-span-8 bg-surface-container-low p-1 transition-all duration-300 hover:bg-surface-container-highest">
       <div className="bg-surface p-8 h-full flex flex-col border border-outline-variant/10">
@@ -29,31 +37,48 @@ export function DcCardFeatured({
             <span className="bg-primary-container text-on-primary-container text-[10px] font-bold px-3 py-1 uppercase tracking-widest mb-4 inline-block">
               {status}
             </span>
-            <h3 className="text-3xl font-headline font-semibold text-primary">{name}</h3>
+            <div className="flex items-center gap-3">
+              <h3 className="text-3xl font-headline font-semibold text-primary">{name}</h3>
+              {dataCenter && (
+                <DcFormDialog
+                  mode="edit"
+                  dataCenter={dataCenter}
+                  trigger={
+                    <button
+                      type="button"
+                      className="text-outline hover:text-primary transition-colors"
+                      title="Edit data center"
+                    >
+                      <span className="material-symbols-outlined text-lg">edit</span>
+                    </button>
+                  }
+                />
+              )}
+            </div>
             <p className="text-outline text-sm">{location}</p>
           </div>
           <div className="text-right">
             <span className="text-4xl font-headline font-light text-white">
               {activeUnits.toLocaleString()}
             </span>
-            <p className="text-outline text-[10px] uppercase tracking-widest">Active Units</p>
+            <p className="text-outline text-[10px] uppercase tracking-widest">{t('activeUnits')}</p>
           </div>
         </div>
         <div className="grid grid-cols-4 gap-4 mt-auto py-8 border-y border-outline-variant/15">
           <div>
-            <p className="text-outline text-[10px] uppercase tracking-widest mb-2">Factory</p>
+            <p className="text-outline text-[10px] uppercase tracking-widest mb-2">{t('factory')}</p>
             <p className="font-headline text-white">{factory}</p>
           </div>
           <div>
-            <p className="text-outline text-[10px] uppercase tracking-widest mb-2">Building</p>
+            <p className="text-outline text-[10px] uppercase tracking-widest mb-2">{t('building')}</p>
             <p className="font-headline text-white">{building}</p>
           </div>
           <div>
-            <p className="text-outline text-[10px] uppercase tracking-widest mb-2">Floor</p>
+            <p className="text-outline text-[10px] uppercase tracking-widest mb-2">{t('floor')}</p>
             <p className="font-headline text-white">{floor}</p>
           </div>
           <div>
-            <p className="text-outline text-[10px] uppercase tracking-widest mb-2">Owner Unit</p>
+            <p className="text-outline text-[10px] uppercase tracking-widest mb-2">{t('ownerUnit')}</p>
             <p className="font-headline text-white">{ownerUnit}</p>
           </div>
         </div>
@@ -69,7 +94,7 @@ export function DcCardFeatured({
             ))}
           </div>
           <button className="text-primary text-[10px] font-bold uppercase tracking-widest flex items-center">
-            View Rack Map
+            {t('viewRackMap')}
             <span className="material-symbols-outlined text-sm ml-2">chevron_right</span>
           </button>
         </div>

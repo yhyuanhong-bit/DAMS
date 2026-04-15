@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 interface TimelineEvent {
   readonly id: string
   readonly text: string
@@ -30,11 +32,13 @@ const COLOR_MAP: Record<string, { border: string; dot: string; text: string }> =
 }
 
 export function AuditTimeline({ events }: AuditTimelineProps) {
+  const { t } = useTranslation('dictionary')
+
   return (
     <div className="bg-surface-container-low p-6 flex-1">
       <div className="flex justify-between items-center mb-6">
         <h4 className="font-headline text-xs font-bold uppercase tracking-[0.2em] text-primary">
-          Audit Timeline
+          {t('auditTimeline')}
         </h4>
         <span className="material-symbols-outlined text-outline text-sm">history</span>
       </div>
