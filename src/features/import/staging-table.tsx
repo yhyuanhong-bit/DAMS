@@ -1,3 +1,9 @@
+import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { DictFormDialog } from '@/features/dictionary/dict-form-dialog'
+import { api } from '@/lib/api'
+
 interface StagingRowData {
   readonly id: string
   readonly assetId: string
@@ -7,10 +13,12 @@ interface StagingRowData {
   readonly correctedAlias?: string
   readonly matchPercent?: number
   readonly status: 'ready' | 'auto-corrected' | 'action-required'
+  readonly batchId?: string
 }
 
 interface StagingTableProps {
   readonly rows: readonly StagingRowData[]
+  readonly batchId?: string
 }
 
 const STATUS_BORDER: Record<string, string> = {
@@ -19,22 +27,55 @@ const STATUS_BORDER: Record<string, string> = {
   'action-required': 'border-l-2 border-error-container/50',
 }
 
-export function StagingTable({ rows }: StagingTableProps) {
+export function StagingTable({ rows, batchId }: StagingTableProps) {
+  const { t } = useTranslation('import')
+  const queryClient = useQueryClient()
+  const [editingRowId, setEditingRowId] = useState<string | null>(null)
+  const [editStatus, setEditStatus] = useState<string>('ready')
+  const [commitResult, setCommitResult] = useState<string | null>(null)
+
+  const readyCount = rows.filter((r) => r.status === 'ready').length
+
+  const commitMutation = useMutation({
+    mutationFn: () =>
+      api.post<{ success: boolean; committed?: number }>('/api/import/commit', { batchId: batchId ?? 'latest' }),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['import'] })
+      const count = (data as { committed?: number }).committed ?? readyCount
+      setCommitResult(`Successfully committed ${count} records`)
+      setTimeout(() => setCommitResult(null), 4000)
+    },
+  })
+
+  const updateRowMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      api.put<{ success: boolean }>(`/api/import/staging/${id}`, { status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['import'] })
+      setEditingRowId(null)
+    },
+  })
+
   return (
     <section className="animate-wipe-in-v" style={{ animationDelay: '0.2s' }}>
       <div className="flex justify-between items-end mb-4 px-2">
         <div>
-          <h4 className="font-headline font-bold text-sm tracking-widest">INGESTION PREVIEW</h4>
+          <h4 className="font-headline font-bold text-sm tracking-widest">{t('ingestionPreview')}</h4>
           <p className="text-[10px] text-outline">
-            MANUAL OVERRIDE REQUIRED FOR HIGHLIGHTED ROWS
+            {t('manualOverrideRequired')}
           </p>
         </div>
         <div className="flex space-x-2">
           <button className="text-[10px] font-headline border border-outline/30 px-3 py-1 hover:bg-surface-container-highest transition-colors">
-            EXPORT LOGS
+            {t('exportLogs')}
           </button>
-          <button className="text-[10px] font-headline bg-primary-container text-on-primary-container px-3 py-1 font-bold">
-            COMMIT ALL VALIDATED
+          <button
+            type="button"
+            onClick={() => commitMutation.mutate()}
+            disabled={commitMutation.isPending}
+            className="text-[10px] font-headline bg-primary-container text-on-primary-container px-3 py-1 font-bold disabled:opacity-50"
+          >
+            {commitMutation.isPending ? 'Committing...' : t('commitAllValidated')}
           </button>
         </div>
       </div>
@@ -43,22 +84,22 @@ export function StagingTable({ rows }: StagingTableProps) {
           <thead className="bg-surface-container-highest">
             <tr>
               <th className="p-3 text-[10px] font-headline uppercase tracking-widest text-outline">
-                Asset ID
+                {t('assetId')}
               </th>
               <th className="p-3 text-[10px] font-headline uppercase tracking-widest text-outline">
-                Type
+                {t('type')}
               </th>
               <th className="p-3 text-[10px] font-headline uppercase tracking-widest text-outline">
-                Location
+                {t('location')}
               </th>
               <th className="p-3 text-[10px] font-headline uppercase tracking-widest text-outline">
-                Source Alias
+                {t('sourceAlias')}
               </th>
               <th className="p-3 text-[10px] font-headline uppercase tracking-widest text-outline">
-                Status
+                {t('status')}
               </th>
               <th className="p-3 text-[10px] font-headline uppercase tracking-widest text-outline text-right">
-                Actions
+                {t('actions')}
               </th>
             </tr>
           </thead>
@@ -92,35 +133,77 @@ export function StagingTable({ rows }: StagingTableProps) {
                 <td className="p-3">
                   {row.status === 'ready' && (
                     <span className="bg-primary-container/10 text-primary-container px-2 py-0.5 text-[10px] font-bold uppercase">
-                      Ready
+                      {t('ready')}
                     </span>
                   )}
                   {row.status === 'auto-corrected' && (
                     <span className="bg-secondary/10 text-secondary px-2 py-0.5 text-[10px] font-bold uppercase">
-                      Auto-Corrected
+                      {t('autoCorrected')}
                     </span>
                   )}
                   {row.status === 'action-required' && (
                     <span className="bg-error-container text-on-error-container px-2 py-0.5 text-[10px] font-bold uppercase">
-                      Action Required
+                      {t('actionRequired')}
                     </span>
                   )}
                 </td>
                 <td className="p-3 text-right">
-                  {row.status === 'ready' && (
-                    <span className="material-symbols-outlined text-sm cursor-pointer hover:text-primary">
-                      edit
-                    </span>
-                  )}
+                  {row.status === 'ready' && editingRowId === row.id ? (
+                    <div className="flex items-center justify-end gap-1">
+                      <select
+                        value={editStatus}
+                        onChange={(e) => setEditStatus(e.target.value)}
+                        className="text-[10px] bg-surface-container border border-outline/30 px-1 py-0.5"
+                      >
+                        <option value="ready">Ready</option>
+                        <option value="action_required">Action Required</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => updateRowMutation.mutate({ id: row.id, status: editStatus })}
+                        disabled={updateRowMutation.isPending}
+                        className="material-symbols-outlined text-sm text-primary cursor-pointer"
+                      >
+                        check
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingRowId(null)}
+                        className="material-symbols-outlined text-sm text-outline cursor-pointer"
+                      >
+                        close
+                      </button>
+                    </div>
+                  ) : row.status === 'ready' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingRowId(row.id)
+                        setEditStatus('ready')
+                      }}
+                    >
+                      <span className="material-symbols-outlined text-sm cursor-pointer hover:text-primary">
+                        edit
+                      </span>
+                    </button>
+                  ) : null}
                   {row.status === 'auto-corrected' && (
                     <span className="material-symbols-outlined text-sm cursor-pointer hover:text-secondary">
                       undo
                     </span>
                   )}
                   {row.status === 'action-required' && (
-                    <button className="bg-error text-on-error px-2 py-1 text-[9px] font-bold uppercase">
-                      Map Now
-                    </button>
+                    <DictFormDialog
+                      mode="create"
+                      trigger={
+                        <button
+                          type="button"
+                          className="bg-error text-on-error px-2 py-1 text-[9px] font-bold uppercase"
+                        >
+                          {t('mapNow')}
+                        </button>
+                      }
+                    />
                   )}
                 </td>
               </tr>
@@ -128,6 +211,11 @@ export function StagingTable({ rows }: StagingTableProps) {
           </tbody>
         </table>
       </div>
+      {commitResult ? (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-primary-container text-on-primary-container px-6 py-3 text-sm font-bold border border-primary/30 shadow-lg">
+          {commitResult}
+        </div>
+      ) : null}
     </section>
   )
 }

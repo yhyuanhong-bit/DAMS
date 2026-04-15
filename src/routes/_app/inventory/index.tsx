@@ -6,6 +6,9 @@ interface InventorySearchParams {
   status?: string
   org?: string
   dc?: string
+  search?: string
+  sort?: string
+  order?: 'asc' | 'desc'
 }
 
 export const Route = createFileRoute('/_app/inventory/')({
@@ -14,6 +17,9 @@ export const Route = createFileRoute('/_app/inventory/')({
     status: (search.status as string) || undefined,
     org: (search.org as string) || undefined,
     dc: (search.dc as string) || undefined,
+    search: (search.search as string) || undefined,
+    sort: (search.sort as string) || undefined,
+    order: search.order === 'asc' || search.order === 'desc' ? search.order : undefined,
   }),
   component: InventoryPage,
 })

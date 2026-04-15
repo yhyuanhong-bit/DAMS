@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { DictFormDialog } from '@/features/dictionary/dict-form-dialog'
+import type { DictEntry } from '@/types'
 
 interface MappingEntry {
   readonly id: string
@@ -12,10 +15,25 @@ interface MappingDictionaryProps {
   readonly mappings: readonly MappingEntry[]
 }
 
-const TABS = ['Brands', 'Departments', 'Units'] as const
+const CATEGORY_MAP: Record<string, string> = {
+  Brands: 'Brand',
+  Departments: 'Department',
+  Units: 'Unit',
+}
 
 export function MappingDictionary({ mappings }: MappingDictionaryProps) {
+  const { t } = useTranslation('settings')
+  const tabs = [
+    { key: 'Brands', label: t('brands') },
+    { key: 'Departments', label: t('departments') },
+    { key: 'Units', label: t('units') },
+  ] as const
   const [activeTab, setActiveTab] = useState<string>('Brands')
+
+  const filteredCategory = CATEGORY_MAP[activeTab]
+  const filteredMappings = filteredCategory
+    ? mappings.filter((m) => m.type === filteredCategory)
+    : mappings
 
   return (
     <div className="col-span-12 lg:col-span-8 space-y-6">
@@ -23,40 +41,45 @@ export function MappingDictionary({ mappings }: MappingDictionaryProps) {
         <div className="bg-surface-container-highest p-4 flex justify-between items-center">
           <div className="flex items-center gap-4">
             <h2 className="font-headline font-bold text-sm tracking-widest uppercase text-on-surface">
-              Mapping Dictionary
+              {t('mappingDictionary')}
             </h2>
             <div className="flex gap-2">
-              {TABS.map((tab) => (
+              {tabs.map((tab) => (
                 <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`px-2 py-0.5 text-[10px] font-bold uppercase ${activeTab === tab ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-outline'}`}
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`px-2 py-0.5 text-[10px] font-bold uppercase ${activeTab === tab.key ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-outline'}`}
                 >
-                  {tab}
+                  {tab.label}
                 </button>
               ))}
             </div>
           </div>
-          <button className="text-primary-container flex items-center gap-2 hover:brightness-110">
-            <span className="material-symbols-outlined text-sm">add_circle</span>
-            <span className="text-[10px] font-headline font-bold tracking-widest uppercase">
-              New Mapping
-            </span>
-          </button>
+          <DictFormDialog
+            mode="create"
+            trigger={
+              <button type="button" className="text-primary-container flex items-center gap-2 hover:brightness-110">
+                <span className="material-symbols-outlined text-sm">add_circle</span>
+                <span className="text-[10px] font-headline font-bold tracking-widest uppercase">
+                  {t('newMapping')}
+                </span>
+              </button>
+            }
+          />
         </div>
         <div className="p-6">
           <table className="w-full text-left border-separate border-spacing-y-1">
             <thead>
               <tr className="bg-surface-container-low text-[10px] font-headline tracking-widest uppercase text-outline">
-                <th className="px-4 py-3 font-medium">Source String</th>
-                <th className="px-4 py-3 font-medium">Canonical Name</th>
-                <th className="px-4 py-3 font-medium">Type</th>
-                <th className="px-4 py-3 font-medium">Auto-Map</th>
-                <th className="px-4 py-3 font-medium text-right">Actions</th>
+                <th className="px-4 py-3 font-medium">{t('sourceString')}</th>
+                <th className="px-4 py-3 font-medium">{t('canonicalName')}</th>
+                <th className="px-4 py-3 font-medium">{t('type')}</th>
+                <th className="px-4 py-3 font-medium">{t('autoMap')}</th>
+                <th className="px-4 py-3 font-medium text-right">{t('actions')}</th>
               </tr>
             </thead>
             <tbody className="font-body text-xs">
-              {mappings.map((entry) => (
+              {filteredMappings.map((entry) => (
                 <tr
                   key={entry.id}
                   className="bg-surface hover:bg-surface-container transition-colors group"
@@ -76,9 +99,25 @@ export function MappingDictionary({ mappings }: MappingDictionaryProps) {
                     </div>
                   </td>
                   <td className="px-4 py-4 text-right">
-                    <span className="material-symbols-outlined text-outline group-hover:text-primary cursor-pointer text-lg">
-                      more_vert
-                    </span>
+                    <DictFormDialog
+                      mode="edit"
+                      entry={{
+                        id: entry.id,
+                        category: entry.type,
+                        standardVal: entry.canonicalName,
+                        aliasVals: entry.sourceString.split(', ').filter(Boolean),
+                        autoMap: entry.autoMap,
+                        createdAt: '',
+                        updatedAt: '',
+                      } satisfies DictEntry}
+                      trigger={
+                        <button type="button">
+                          <span className="material-symbols-outlined text-outline group-hover:text-primary cursor-pointer text-lg">
+                            more_vert
+                          </span>
+                        </button>
+                      }
+                    />
                   </td>
                 </tr>
               ))}

@@ -14,6 +14,8 @@ interface InventorySearch {
   readonly org?: string
   readonly dc?: string
   readonly search?: string
+  readonly sort?: string
+  readonly order?: 'asc' | 'desc'
 }
 
 export function InventoryPage() {
@@ -25,6 +27,8 @@ export function InventoryPage() {
   const org = search.org ?? null
   const dc = search.dc ?? null
   const searchTerm = search.search ?? null
+  const sort = search.sort ?? null
+  const order = search.order ?? null
 
   const updateSearch = (updates: Partial<InventorySearch>) => {
     navigate({
@@ -38,7 +42,7 @@ export function InventoryPage() {
   }
 
   const { data } = useQuery({
-    queryKey: ['servers', page, status, org, dc, searchTerm],
+    queryKey: ['servers', page, status, org, dc, searchTerm, sort, order],
     queryFn: () => {
       const params = new URLSearchParams()
       params.set('page', String(page))
@@ -47,6 +51,8 @@ export function InventoryPage() {
       if (org) params.set('org', org)
       if (dc) params.set('dc', dc)
       if (searchTerm) params.set('search', searchTerm)
+      if (sort) params.set('sort', sort)
+      if (order) params.set('order', order)
       return api.get<{ success: boolean } & PaginatedResponse<Server>>(`/api/servers?${params.toString()}`)
     },
   })
@@ -70,7 +76,22 @@ export function InventoryPage() {
         />
 
         <div className="col-span-9">
-          <InventoryTable servers={servers} />
+          <InventoryTable
+            servers={servers}
+            sort={sort}
+            order={order}
+            onSortChange={(col) => {
+              if (sort === col) {
+                if (order === 'asc') {
+                  updateSearch({ sort: col, order: 'desc', page: 1 })
+                } else {
+                  updateSearch({ sort: undefined, order: undefined, page: 1 })
+                }
+              } else {
+                updateSearch({ sort: col, order: 'asc', page: 1 })
+              }
+            }}
+          />
           <PaginationBar
             currentPage={meta.page}
             totalPages={meta.totalPages}
