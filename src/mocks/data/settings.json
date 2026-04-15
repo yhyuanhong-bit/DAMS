@@ -1,0 +1,91 @@
+{
+  "orgTree": [
+    {
+      "id": "global",
+      "name": "Global Operations",
+      "icon": "language",
+      "expanded": true,
+      "children": [
+        {
+          "id": "na",
+          "name": "North America",
+          "icon": "apartment",
+          "expanded": true,
+          "children": [
+            { "id": "va1", "name": "Data Center - VA1", "icon": "fiber_manual_record", "active": true },
+            { "id": "ca4", "name": "Data Center - CA4", "icon": "fiber_manual_record", "active": false }
+          ]
+        },
+        {
+          "id": "emea",
+          "name": "EMEA Region",
+          "icon": "apartment",
+          "expanded": false,
+          "children": []
+        },
+        {
+          "id": "apac",
+          "name": "APAC Region",
+          "icon": "apartment",
+          "expanded": false,
+          "children": []
+        }
+      ]
+    }
+  ],
+  "mappings": [
+    {
+      "id": "map-001",
+      "sourceString": "HP-Enterprise",
+      "canonicalName": "Hewlett Packard",
+      "type": "Brand",
+      "autoMap": true
+    },
+    {
+      "id": "map-002",
+      "sourceString": "GIDC_Infra_Ops",
+      "canonicalName": "Infrastructure Operations",
+      "type": "Department",
+      "autoMap": false
+    },
+    {
+      "id": "map-003",
+      "sourceString": "Cisco_Sys",
+      "canonicalName": "Cisco Systems",
+      "type": "Brand",
+      "autoMap": true
+    }
+  ],
+  "aliasSuggestions": [
+    {
+      "id": "alias-001",
+      "unmappedImport": "Juniper-Network-Corp",
+      "confidence": 94,
+      "suggestedAlias": "Juniper Networks"
+    },
+    {
+      "id": "alias-002",
+      "unmappedImport": "Dell_EMC_STORAGE",
+      "confidence": 88,
+      "suggestedAlias": "Dell Technologies"
+    }
+  ],
+  "rbacMatrix": [
+    {
+      "permissionKey": "ORG_TREE_EDIT",
+      "roles": { "systemAdmin": "full", "siteManager": "none", "auditCompliance": "none", "inventoryOp": "none", "guestViewer": "none" }
+    },
+    {
+      "permissionKey": "DICTIONARY_WRITE",
+      "roles": { "systemAdmin": "full", "siteManager": "full", "auditCompliance": "none", "inventoryOp": "none", "guestViewer": "none" }
+    },
+    {
+      "permissionKey": "INVENTORY_VIEW_ALL",
+      "roles": { "systemAdmin": "full", "siteManager": "full", "auditCompliance": "read", "inventoryOp": "full", "guestViewer": "read" }
+    },
+    {
+      "permissionKey": "AUDIT_LOG_EXPORT",
+      "roles": { "systemAdmin": "full", "siteManager": "none", "auditCompliance": "full", "inventoryOp": "none", "guestViewer": "none" }
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "stats": {
+    "totalMappings": 142892,
+    "pendingRequests": 842,
+    "avgConfidence": 94.8,
+    "recentAdditions": 45
+  },
+  "requests": [
+    {
+      "id": "req-001",
+      "proposedAlias": "DELL Inc. Global",
+      "region": "EMEA",
+      "requestor": "J.Vance",
+      "targetStandard": "Dell Technologies",
+      "confidence": 98
+    },
+    {
+      "id": "req-002",
+      "proposedAlias": "Aple Store - Cupert.",
+      "region": "AMER",
+      "requestor": "System_Automator",
+      "targetStandard": "Apple Inc.",
+      "confidence": 92
+    },
+    {
+      "id": "req-003",
+      "proposedAlias": "MIKRO-SOFT GMBH",
+      "region": "DACH",
+      "requestor": "L.Schmidt",
+      "targetStandard": "Microsoft Corp.?",
+      "confidence": 64,
+      "lowConfidence": true
+    },
+    {
+      "id": "req-004",
+      "proposedAlias": "Amazon.com, Inc. - AWS",
+      "region": "GLOBAL",
+      "requestor": "Cloud_Audit",
+      "targetStandard": "Amazon",
+      "confidence": 89
+    }
+  ],
+  "errors": [
+    { "type": "Case Mismatch", "percentage": 42 },
+    { "type": "Trailing Whitespace", "percentage": 28 },
+    { "type": "Punctuation Variance", "percentage": 18 }
+  ],
+  "timeline": [
+    {
+      "id": "evt-001",
+      "text": "Standard Added:",
+      "highlight": "NVIDIA_TITAN_V2",
+      "color": "primary",
+      "time": "12:04:12",
+      "user": "ADMIN_SARA"
+    },
+    {
+      "id": "evt-002",
+      "text": "Batch Approval:",
+      "highlight": "124 aliases",
+      "color": "outline",
+      "time": "11:58:04",
+      "user": "SYSTEM_AUTO"
+    },
+    {
+      "id": "evt-003",
+      "text": "Collision Warning:",
+      "highlight": "Cisco Systems",
+      "color": "secondary",
+      "time": "11:42:50",
+      "user": "SYSTEM_DAEMON"
+    },
+    {
+      "id": "evt-004",
+      "text": "User Request:",
+      "highlight": "Tesla_Giga_Berlin",
+      "color": "outline",
+      "time": "11:20:11",
+      "user": "K.MULLER"
+    }
+  ]
+}

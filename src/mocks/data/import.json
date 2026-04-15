@@ -1,0 +1,70 @@
+{
+  "telemetry": {
+    "validationProgress": 88,
+    "passCount": 1012,
+    "autoCount": 184,
+    "waitCount": 52,
+    "totalRows": 1248
+  },
+  "stagingRows": [
+    {
+      "id": "row-001",
+      "assetId": "SRV-7701-X",
+      "type": "COMPUTE_NODE",
+      "location": "US-EAST-01",
+      "sourceAlias": "srv_7701x_primary",
+      "status": "ready"
+    },
+    {
+      "id": "row-002",
+      "assetId": "SRV-2245-A",
+      "type": "STORAGE_BLADE",
+      "location": "EU-WEST-04",
+      "sourceAlias": "sto-2245-alpha",
+      "correctedAlias": "SRV-2245-A",
+      "matchPercent": 94,
+      "status": "auto-corrected"
+    },
+    {
+      "id": "row-003",
+      "assetId": "UNKNOWN_UUID_01",
+      "type": "???",
+      "location": "APAC-SO-01",
+      "sourceAlias": "rck_m_v3_temp",
+      "status": "action-required"
+    },
+    {
+      "id": "row-004",
+      "assetId": "NET-SW-902",
+      "type": "SWITCH_L3",
+      "location": "US-WEST-02",
+      "sourceAlias": "cisco_sw_902_prod",
+      "status": "ready"
+    }
+  ],
+  "suggestions": [
+    {
+      "id": "sug-001",
+      "detected": "rck_m_v...",
+      "matchPercent": 82,
+      "target": "RACK_MASTER_V3"
+    },
+    {
+      "id": "sug-002",
+      "detected": "pdu_b_11",
+      "matchPercent": 91,
+      "target": "PDU_BLOCK_11"
+    },
+    {
+      "id": "sug-003",
+      "detected": "vlan_untag",
+      "matchPercent": 67,
+      "target": "VLAN_DEFAULT"
+    }
+  ],
+  "health": {
+    "schemaIntegrity": 100,
+    "aliasConvergence": 84,
+    "dataFreshness": "2h ago"
+  }
+}

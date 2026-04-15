@@ -1,0 +1,49 @@
+[
+  {
+    "id": "dc-fra-02",
+    "name": "FRA-02_EXA",
+    "status": "operational",
+    "location": "Frankfurt, Germany",
+    "activeUnits": 4281,
+    "factory": "Rhein-Main_04",
+    "building": "Alpha-Alpha-1",
+    "floor": "L04 / CR-A",
+    "ownerUnit": "Cloud_Core_EU",
+    "teamAvatars": ["KL", "MR", "SJ"],
+    "featured": true
+  },
+  {
+    "id": "dc-sin-04",
+    "name": "SIN-04_CORE",
+    "status": "maintenance",
+    "location": "Singapore, SG",
+    "activeUnits": 12940,
+    "factory": "Jurong-West",
+    "servers": "12,940",
+    "ownerUnit": "APAC_OPS",
+    "featured": false
+  },
+  {
+    "id": "dc-nyc-01",
+    "name": "NYC-01_EDGE",
+    "status": "operational",
+    "location": "New York, USA",
+    "activeUnits": 8421,
+    "factory": "Manhattan_01",
+    "servers": "8,421",
+    "ownerUnit": "US_EAST_EDGE",
+    "featured": false
+  },
+  {
+    "id": "dc-syd-02",
+    "name": "SYD-02_BETA",
+    "status": "staging",
+    "location": "Sydney, Australia",
+    "activeUnits": 0,
+    "factory": "Olympic_Park",
+    "servers": "0",
+    "ownerUnit": "APAC_STAGING",
+    "completionPercent": 72,
+    "featured": false
+  }
+]

@@ -1,0 +1,68 @@
+{
+  "stats": {
+    "totalUnits": 1402,
+    "globalCoverage": 98.4,
+    "dataAccuracy": 99.1,
+    "pendingTransfers": 4
+  },
+  "tree": {
+    "id": "root",
+    "name": "TITAN GLOBAL INDUSTRIES",
+    "type": "corporate",
+    "children": [
+      {
+        "id": "americas",
+        "name": "AMERICAS_CORE",
+        "type": "regional",
+        "assetCount": 642,
+        "children": [
+          {
+            "id": "logistics-west",
+            "name": "LOGISTICS_WEST",
+            "type": "business-unit",
+            "assetCount": 412
+          },
+          {
+            "id": "manufacturing-tx",
+            "name": "MANUFACTURING_TX",
+            "type": "business-unit",
+            "assetCount": 230
+          }
+        ]
+      },
+      {
+        "id": "emea",
+        "name": "EMEA_OPERATIONS",
+        "type": "regional",
+        "assetCount": 412,
+        "children": []
+      },
+      {
+        "id": "apac",
+        "name": "APAC_LOGISTICS",
+        "type": "regional",
+        "assetCount": 348,
+        "children": []
+      }
+    ]
+  },
+  "selectedNode": {
+    "id": "logistics-west",
+    "name": "LOGISTICS_WEST",
+    "totalAssets": "24,802,112 USD",
+    "inventoryCount": "412 Units",
+    "primaryRegion": "California, USA",
+    "contacts": [
+      {
+        "initials": "JD",
+        "name": "JORDAN_DRAKE.ADM",
+        "role": "Lead Systems Architect"
+      },
+      {
+        "initials": "MS",
+        "name": "MARCUS_S_OPS",
+        "role": "Operational Lead"
+      }
+    ]
+  }
+}
