@@ -78,9 +78,6 @@ export function LifecycleTimeline({ events }: LifecycleTimelineProps) {
         </div>
       )}
 
-      <button className="w-full mt-12 py-3 border border-[var(--color-outline-variant)]/30 text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-[var(--color-surface-highest)] transition-all">
-        {t('viewFullArchive')}
-      </button>
     </div>
   )
 }

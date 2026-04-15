@@ -1,4 +1,7 @@
+import { useState, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+
+type AccessLevel = 'full' | 'read' | 'none'
 
 interface RbacRow {
   readonly permissionKey: string
@@ -13,6 +16,8 @@ interface RbacRow {
 
 interface RbacMatrixProps {
   readonly rows: readonly RbacRow[]
+  readonly isAdmin?: boolean
+  readonly onChanges?: (changes: ReadonlyMap<string, Record<string, AccessLevel>>) => void
 }
 
 const ROLE_KEYS = [
@@ -23,30 +28,49 @@ const ROLE_KEYS = [
   'guestViewer',
 ] as const
 
-function PermissionCell({ access }: { readonly access: string }) {
+const ACCESS_CYCLE: readonly AccessLevel[] = ['full', 'read', 'none']
+
+function cycleAccess(current: string): AccessLevel {
+  const idx = ACCESS_CYCLE.indexOf(current as AccessLevel)
+  const nextIdx = (idx + 1) % ACCESS_CYCLE.length
+  return ACCESS_CYCLE[nextIdx]
+}
+
+function PermissionCell({
+  access,
+  clickable,
+  onClick,
+}: {
+  readonly access: string
+  readonly clickable: boolean
+  readonly onClick?: () => void
+}) {
+  const base = clickable ? 'cursor-pointer hover:bg-surface-container-highest transition-colors' : ''
+
   if (access === 'full') {
     return (
-      <td className="p-4 text-center">
+      <td className={`p-4 text-center ${base}`} onClick={onClick}>
         <div className="mx-auto w-4 h-4 bg-primary-container" />
       </td>
     )
   }
   if (access === 'read') {
     return (
-      <td className="p-4 text-center">
+      <td className={`p-4 text-center ${base}`} onClick={onClick}>
         <div className="mx-auto w-4 h-4 bg-secondary" />
       </td>
     )
   }
   return (
-    <td className="p-4 text-center">
+    <td className={`p-4 text-center ${base}`} onClick={onClick}>
       <div className="mx-auto w-4 h-4 border border-outline/30" />
     </td>
   )
 }
 
-export function RbacMatrix({ rows }: RbacMatrixProps) {
+export function RbacMatrix({ rows, isAdmin = false, onChanges }: RbacMatrixProps) {
   const { t } = useTranslation('settings')
+  const [localOverrides, setLocalOverrides] = useState<ReadonlyMap<string, Record<string, AccessLevel>>>(new Map())
 
   const roleHeaders = [
     t('systemAdmin'),
@@ -55,6 +79,37 @@ export function RbacMatrix({ rows }: RbacMatrixProps) {
     t('inventoryOp'),
     t('guestViewer'),
   ]
+
+  const getAccess = useCallback(
+    (permissionKey: string, roleKey: string, originalAccess: string): string => {
+      const overrides = localOverrides.get(permissionKey)
+      if (overrides && roleKey in overrides) {
+        return overrides[roleKey]
+      }
+      return originalAccess
+    },
+    [localOverrides],
+  )
+
+  const handleCellClick = useCallback(
+    (permissionKey: string, roleKey: string, currentAccess: string) => {
+      if (!isAdmin) return
+      const nextAccess = cycleAccess(currentAccess)
+      setLocalOverrides((prev) => {
+        const next = new Map(prev)
+        const existing = next.get(permissionKey) ?? {}
+        next.set(permissionKey, { ...existing, [roleKey]: nextAccess })
+        return next
+      })
+    },
+    [isAdmin],
+  )
+
+  useEffect(() => {
+    if (onChanges) {
+      onChanges(localOverrides)
+    }
+  }, [localOverrides, onChanges])
 
   return (
     <div className="col-span-12 bg-surface-container-low border-b-4 border-primary">
@@ -102,9 +157,17 @@ export function RbacMatrix({ rows }: RbacMatrixProps) {
                   <td className="p-4 bg-surface-container-lowest border-r border-outline-variant/10 text-xs font-bold text-on-surface">
                     {row.permissionKey}
                   </td>
-                  {ROLE_KEYS.map((roleKey) => (
-                    <PermissionCell key={roleKey} access={row.roles[roleKey]} />
-                  ))}
+                  {ROLE_KEYS.map((roleKey) => {
+                    const currentAccess = getAccess(row.permissionKey, roleKey, row.roles[roleKey])
+                    return (
+                      <PermissionCell
+                        key={roleKey}
+                        access={currentAccess}
+                        clickable={isAdmin}
+                        onClick={isAdmin ? () => handleCellClick(row.permissionKey, roleKey, currentAccess) : undefined}
+                      />
+                    )
+                  })}
                 </tr>
               ))}
             </tbody>

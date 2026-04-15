@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { DcFormDialog } from './dc-form-dialog'
 import type { DataCenter } from '@/types'
@@ -10,6 +11,7 @@ interface DcCardCompactProps {
   readonly servers: string
   readonly ownerUnit: string
   readonly dataCenter?: DataCenter
+  readonly dcId?: string
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -25,6 +27,7 @@ export function DcCardCompact({
   servers,
   ownerUnit,
   dataCenter,
+  dcId,
 }: DcCardCompactProps) {
   const { t } = useTranslation('dataCenters')
   const badgeStyle = STATUS_STYLES[status] ?? 'bg-surface-container-highest text-outline'
@@ -72,9 +75,9 @@ export function DcCardCompact({
             <span className="text-white text-xs font-bold">{ownerUnit}</span>
           </div>
         </div>
-        <button className="mt-auto w-full py-3 border border-outline hover:bg-surface-container-high transition-colors text-[10px] font-bold uppercase tracking-widest text-on-surface">
+        <Link to="/inventory" search={{ dc: dcId ?? dataCenter?.id }} className="mt-auto w-full py-3 border border-outline hover:bg-surface-container-high transition-colors text-[10px] font-bold uppercase tracking-widest text-on-surface block text-center">
           {t('manageAssets')}
-        </button>
+        </Link>
       </div>
     </div>
   )

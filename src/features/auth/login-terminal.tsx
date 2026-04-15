@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/stores/auth-store'
+import { useNotificationStore } from '@/stores/notification-store'
 import { api, setStoredToken } from '@/lib/api'
 import type { User } from '@/types'
 
@@ -11,6 +12,7 @@ export function LoginTerminal() {
   const { t } = useTranslation('auth')
   const navigate = useNavigate()
   const login = useAuthStore((s) => s.login)
+  const addNotification = useNotificationStore((s) => s.addNotification)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -121,12 +123,38 @@ export function LoginTerminal() {
             </Button>
 
             <div className="flex justify-between items-center text-[10px] uppercase tracking-widest">
-              <a href="#" className="text-[var(--color-outline-variant)] hover:text-[var(--color-primary)] transition-colors">
+              <button
+                type="button"
+                onClick={() => {
+                  addNotification({
+                    id: `cred-recovery-${Date.now()}`,
+                    title: 'Credential Recovery',
+                    message: '請聯繫系統管理員重置密碼 / Please contact system administrator',
+                    type: 'info',
+                    read: false,
+                    createdAt: new Date().toISOString(),
+                  })
+                }}
+                className="text-[var(--color-outline-variant)] hover:text-[var(--color-primary)] transition-colors"
+              >
                 {t('credentialRecovery')}
-              </a>
-              <a href="#" className="text-[var(--color-outline-variant)] hover:text-[var(--color-primary)] transition-colors">
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  addNotification({
+                    id: `sso-direct-${Date.now()}`,
+                    title: 'SSO Service',
+                    message: 'SSO 服務尚未啟用 / SSO service not yet enabled',
+                    type: 'warning',
+                    read: false,
+                    createdAt: new Date().toISOString(),
+                  })
+                }}
+                className="text-[var(--color-outline-variant)] hover:text-[var(--color-primary)] transition-colors"
+              >
                 {t('ssoDirect')}
-              </a>
+              </button>
             </div>
           </div>
         </form>

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useState, useCallback, useRef } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
 import { exportToJSON, todayStamp } from '@/lib/export'
@@ -8,8 +8,11 @@ import { MappingDictionary } from './mapping-dictionary'
 import { AliasSuggestions } from './alias-suggestions'
 import { RbacMatrix } from './rbac-matrix'
 import { useAuthStore } from '@/stores/auth-store'
+import { useNotificationStore } from '@/stores/notification-store'
 import { isAdmin } from '@/lib/permissions'
 import type { OrgNode, DictEntry, AliasRequest, RbacMatrix as RbacMatrixType, UserRole } from '@/types'
+
+type AccessLevel = 'full' | 'read' | 'none'
 
 interface TreeNode {
   readonly id: string
@@ -65,12 +68,39 @@ function rbacToRows(matrix: RbacMatrixType): readonly {
   }))
 }
 
+const ROLE_KEY_TO_MATRIX_KEY: Record<string, string> = {
+  systemAdmin: 'central_admin',
+  siteManager: 'subgroup_admin',
+  auditCompliance: 'audit_compliance',
+  inventoryOp: 'inventory_operator',
+  guestViewer: 'guest_viewer',
+}
+
+function accessToActions(level: AccessLevel): readonly string[] {
+  switch (level) {
+    case 'full':
+      return ['create', 'read', 'update', 'delete']
+    case 'read':
+      return ['read']
+    case 'none':
+      return []
+  }
+}
+
 export function SettingsPage() {
   const { t } = useTranslation('settings')
+  const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user)
+  const addNotification = useNotificationStore((s) => s.addNotification)
   const role = (user?.role ?? 'guest_viewer') as UserRole
   const isAdminUser = isAdmin(role)
   const [isExportingSchema, setIsExportingSchema] = useState(false)
+
+  const rbacChangesRef = useRef<ReadonlyMap<string, Record<string, AccessLevel>>>(new Map())
+
+  const handleRbacChanges = useCallback((changes: ReadonlyMap<string, Record<string, AccessLevel>>) => {
+    rbacChangesRef.current = changes
+  }, [])
 
   const { data: orgData } = useQuery({
     queryKey: ['settings', 'organizations'],
@@ -91,6 +121,62 @@ export function SettingsPage() {
     queryKey: ['settings', 'rbac'],
     queryFn: () => api.get<{ success: boolean; data: RbacMatrixType }>('/api/settings/rbac'),
   })
+
+  const saveRbacMutation = useMutation({
+    mutationFn: (updatedMatrix: RbacMatrixType) =>
+      api.put<{ success: boolean }>('/api/settings/rbac', updatedMatrix),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['settings', 'rbac'] })
+      queryClient.invalidateQueries({ queryKey: ['rbac'] })
+      addNotification({
+        id: `rbac-save-${Date.now()}`,
+        title: 'Configuration Saved',
+        message: 'RBAC configuration has been saved successfully.',
+        type: 'success',
+        read: false,
+        createdAt: new Date().toISOString(),
+      })
+    },
+  })
+
+  const handleSaveConfiguration = useCallback(() => {
+    const currentMatrix = rbacData?.data
+    if (!currentMatrix) return
+
+    const changes = rbacChangesRef.current
+    if (changes.size === 0) {
+      addNotification({
+        id: `rbac-nochange-${Date.now()}`,
+        title: 'No Changes',
+        message: 'No RBAC changes to save.',
+        type: 'info',
+        read: false,
+        createdAt: new Date().toISOString(),
+      })
+      return
+    }
+
+    const updatedMatrix: Record<string, Record<string, string[]>> = {}
+    for (const [matrixRole, perms] of Object.entries(currentMatrix)) {
+      updatedMatrix[matrixRole] = {}
+      for (const [resource, actions] of Object.entries(perms)) {
+        updatedMatrix[matrixRole][resource] = [...actions]
+      }
+    }
+
+    for (const [permissionKey, roleChanges] of changes) {
+      for (const [roleKey, accessLevel] of Object.entries(roleChanges)) {
+        const matrixKey = ROLE_KEY_TO_MATRIX_KEY[roleKey]
+        if (!matrixKey) continue
+        if (!updatedMatrix[matrixKey]) {
+          updatedMatrix[matrixKey] = {}
+        }
+        updatedMatrix[matrixKey][permissionKey] = [...accessToActions(accessLevel as AccessLevel)]
+      }
+    }
+
+    saveRbacMutation.mutate(updatedMatrix as RbacMatrixType)
+  }, [rbacData, saveRbacMutation, addNotification])
 
   const orgNodes = orgData?.data ?? []
   const dictEntries = dictData?.data ?? []
@@ -164,8 +250,13 @@ export function SettingsPage() {
             >
               {isExportingSchema ? 'Exporting...' : t('exportSchema')}
             </button>
-            <button className="bg-primary text-on-primary px-6 py-2 font-headline text-xs tracking-widest uppercase font-bold hover:brightness-110 transition-all shadow-[0_0_20px_rgba(0,229,255,0.2)]">
-              {t('saveConfiguration')}
+            <button
+              type="button"
+              disabled={saveRbacMutation.isPending}
+              onClick={handleSaveConfiguration}
+              className="bg-primary text-on-primary px-6 py-2 font-headline text-xs tracking-widest uppercase font-bold hover:brightness-110 transition-all shadow-[0_0_20px_rgba(0,229,255,0.2)] disabled:opacity-50"
+            >
+              {saveRbacMutation.isPending ? 'Saving...' : t('saveConfiguration')}
             </button>
           </div>
         ) : (
@@ -181,7 +272,7 @@ export function SettingsPage() {
         <OrgTreeEditor nodes={orgTree} />
         <MappingDictionary mappings={mappings} />
         <AliasSuggestions suggestions={aliasSuggestions} />
-        <RbacMatrix rows={rbacRows} />
+        <RbacMatrix rows={rbacRows} isAdmin={isAdminUser} onChanges={handleRbacChanges} />
       </div>
     </div>
   )

@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { DcFormDialog } from './dc-form-dialog'
 import type { DataCenter } from '@/types'
@@ -13,6 +14,7 @@ interface DcCardFeaturedProps {
   readonly ownerUnit: string
   readonly teamAvatars: readonly string[]
   readonly dataCenter?: DataCenter
+  readonly dcId?: string
 }
 
 export function DcCardFeatured({
@@ -26,6 +28,7 @@ export function DcCardFeatured({
   ownerUnit,
   teamAvatars,
   dataCenter,
+  dcId,
 }: DcCardFeaturedProps) {
   const { t } = useTranslation('dataCenters')
 
@@ -93,10 +96,10 @@ export function DcCardFeatured({
               </div>
             ))}
           </div>
-          <button className="text-primary text-[10px] font-bold uppercase tracking-widest flex items-center">
+          <Link to="/inventory" search={{ dc: dcId ?? dataCenter?.id }} className="text-primary text-[10px] font-bold uppercase tracking-widest flex items-center">
             {t('viewRackMap')}
             <span className="material-symbols-outlined text-sm ml-2">chevron_right</span>
-          </button>
+          </Link>
         </div>
       </div>
     </div>

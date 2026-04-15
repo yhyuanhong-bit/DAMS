@@ -1,4 +1,8 @@
+import { useState, useCallback } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { api } from '@/lib/api'
+import type { StagingRow } from '@/types'
 
 interface Suggestion {
   readonly id: string
@@ -7,12 +11,105 @@ interface Suggestion {
   readonly target: string
 }
 
-interface AiSuggestionCardsProps {
-  readonly suggestions: readonly Suggestion[]
+interface HealthMetricsData {
+  readonly schemaIntegrity: number
+  readonly aliasConvergence: number
+  readonly dataFreshness: string
 }
 
-export function AiSuggestionCards({ suggestions }: AiSuggestionCardsProps) {
+interface AiSuggestionCardsProps {
+  readonly suggestions: readonly Suggestion[]
+  readonly stagingRows?: readonly StagingRow[]
+}
+
+function computeHealthMetrics(rows: readonly StagingRow[]): HealthMetricsData {
+  const total = rows.length
+  if (total === 0) {
+    return { schemaIntegrity: 0, aliasConvergence: 0, dataFreshness: 'N/A' }
+  }
+
+  const readyCount = rows.filter((r) => r.status === 'ready').length
+  const autoCount = rows.filter((r) => r.status === 'auto_corrected').length
+
+  const schemaIntegrity = Math.round((readyCount / total) * 100)
+  const aliasConvergence = Math.round(((readyCount + autoCount) / total) * 100)
+
+  const mostRecent = rows.reduce((latest, row) => {
+    const rowDate = new Date(row.createdAt).getTime()
+    return rowDate > latest ? rowDate : latest
+  }, 0)
+
+  let dataFreshness = 'N/A'
+  if (mostRecent > 0) {
+    const diffMs = Date.now() - mostRecent
+    const diffMinutes = Math.floor(diffMs / 60000)
+    if (diffMinutes < 1) {
+      dataFreshness = 'Just now'
+    } else if (diffMinutes < 60) {
+      dataFreshness = `${diffMinutes}m ago`
+    } else {
+      const diffHours = Math.floor(diffMinutes / 60)
+      dataFreshness = `${diffHours}h ago`
+    }
+  }
+
+  return { schemaIntegrity, aliasConvergence, dataFreshness }
+}
+
+export function AiSuggestionCards({ suggestions, stagingRows = [] }: AiSuggestionCardsProps) {
   const { t } = useTranslation('import')
+  const queryClient = useQueryClient()
+  const [ignoredIds, setIgnoredIds] = useState<ReadonlySet<string>>(new Set())
+  const [isResolvingAll, setIsResolvingAll] = useState(false)
+
+  const approveMutation = useMutation({
+    mutationFn: (suggestion: Suggestion) =>
+      api.put<{ success: boolean }>(`/api/import/staging/${suggestion.id}`, {
+        status: 'auto_corrected',
+        correctedValue: suggestion.target,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['import', 'staging'] })
+      queryClient.invalidateQueries({ queryKey: ['staging'] })
+    },
+  })
+
+  const handleApprove = useCallback(
+    (suggestion: Suggestion) => {
+      approveMutation.mutate(suggestion)
+    },
+    [approveMutation],
+  )
+
+  const handleIgnore = useCallback((id: string) => {
+    setIgnoredIds((prev) => {
+      const next = new Set(prev)
+      next.add(id)
+      return next
+    })
+  }, [])
+
+  const handleResolveAll = useCallback(async () => {
+    setIsResolvingAll(true)
+    try {
+      const visibleSuggestions = suggestions.filter((s) => !ignoredIds.has(s.id))
+      await Promise.all(
+        visibleSuggestions.map((suggestion) =>
+          api.put<{ success: boolean }>(`/api/import/staging/${suggestion.id}`, {
+            status: 'auto_corrected',
+            correctedValue: suggestion.target,
+          }),
+        ),
+      )
+      queryClient.invalidateQueries({ queryKey: ['import', 'staging'] })
+      queryClient.invalidateQueries({ queryKey: ['staging'] })
+    } finally {
+      setIsResolvingAll(false)
+    }
+  }, [suggestions, ignoredIds, queryClient])
+
+  const visibleSuggestions = suggestions.filter((s) => !ignoredIds.has(s.id))
+  const healthMetrics = computeHealthMetrics(stagingRows)
 
   return (
     <div className="w-80 space-y-6 shrink-0 animate-wipe-in-v" style={{ animationDelay: '0.3s' }}>
@@ -29,10 +126,10 @@ export function AiSuggestionCards({ suggestions }: AiSuggestionCardsProps) {
           </h3>
         </div>
         <p className="text-xs text-outline mb-6 font-body">
-          {t('aiDescription', { count: 52 })}
+          {t('aiDescription', { count: visibleSuggestions.length })}
         </p>
         <div className="space-y-4">
-          {suggestions.map((sug) => (
+          {visibleSuggestions.map((sug) => (
             <div
               key={sug.id}
               className="bg-surface-container-highest p-4 border border-outline-variant/20 hover:border-secondary/50 transition-all cursor-pointer"
@@ -47,26 +144,39 @@ export function AiSuggestionCards({ suggestions }: AiSuggestionCardsProps) {
               </div>
               <p className="text-xs font-bold text-on-surface">{t('mapTo')}: {sug.target}</p>
               <div className="mt-3 flex space-x-2">
-                <button className="flex-1 bg-secondary text-on-secondary py-1 text-[9px] font-bold uppercase">
+                <button
+                  onClick={() => handleApprove(sug)}
+                  disabled={approveMutation.isPending}
+                  className="flex-1 bg-secondary text-on-secondary py-1 text-[9px] font-bold uppercase disabled:opacity-50"
+                >
                   {t('approve')}
                 </button>
-                <button className="flex-1 border border-outline/30 py-1 text-[9px] font-bold uppercase hover:bg-surface">
+                <button
+                  onClick={() => handleIgnore(sug.id)}
+                  className="flex-1 border border-outline/30 py-1 text-[9px] font-bold uppercase hover:bg-surface"
+                >
                   {t('ignore')}
                 </button>
               </div>
             </div>
           ))}
         </div>
-        <button className="w-full mt-6 py-3 border border-secondary text-secondary font-headline font-bold text-[10px] tracking-widest hover:bg-secondary hover:text-on-secondary transition-all">
-          {t('resolveAllAutoMatches')}
-        </button>
+        {visibleSuggestions.length > 0 && (
+          <button
+            onClick={handleResolveAll}
+            disabled={isResolvingAll}
+            className="w-full mt-6 py-3 border border-secondary text-secondary font-headline font-bold text-[10px] tracking-widest hover:bg-secondary hover:text-on-secondary transition-all disabled:opacity-50"
+          >
+            {isResolvingAll ? '...' : t('resolveAllAutoMatches')}
+          </button>
+        )}
       </div>
-      <HealthMetrics />
+      <HealthMetrics data={healthMetrics} />
     </div>
   )
 }
 
-function HealthMetrics() {
+function HealthMetrics({ data }: { readonly data: HealthMetricsData }) {
   const { t } = useTranslation('import')
 
   return (
@@ -77,15 +187,15 @@ function HealthMetrics() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-body">{t('schemaIntegrity')}</span>
-          <span className="text-[11px] text-primary-container font-mono">100%</span>
+          <span className="text-[11px] text-primary-container font-mono">{data.schemaIntegrity}%</span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-body">{t('aliasConvergence')}</span>
-          <span className="text-[11px] text-secondary font-mono">84%</span>
+          <span className="text-[11px] text-secondary font-mono">{data.aliasConvergence}%</span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-body">{t('dataFreshness')}</span>
-          <span className="text-[11px] text-outline font-mono">2h ago</span>
+          <span className="text-[11px] text-outline font-mono">{data.dataFreshness}</span>
         </div>
       </div>
     </div>

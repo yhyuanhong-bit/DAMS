@@ -86,7 +86,7 @@ export function ImportPage() {
         </div>
         <StagingTable rows={formattedRows} batchId={currentBatchId ?? undefined} />
       </div>
-      <AiSuggestionCards suggestions={suggestions} />
+      <AiSuggestionCards suggestions={suggestions} stagingRows={stagingRows} />
     </div>
   )
 }

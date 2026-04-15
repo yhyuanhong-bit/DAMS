@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import type { RecentImport } from '@/types'
@@ -43,10 +44,10 @@ export function RecentImportsTable({ imports }: RecentImportsTableProps) {
         <h3 className="text-sm font-headline font-bold text-[var(--color-on-surface)] uppercase tracking-wider">
           {t('recentImportsRegistry')}
         </h3>
-        <button className="text-[10px] text-[var(--color-primary)] font-bold uppercase tracking-widest flex items-center gap-1 hover:underline">
+        <Link to="/import" className="text-[10px] text-[var(--color-primary)] font-bold uppercase tracking-widest flex items-center gap-1 hover:underline">
           {t('viewFullLedger')}
           <span className="material-symbols-outlined text-[14px]">open_in_new</span>
-        </button>
+        </Link>
       </div>
 
       <div className="overflow-x-auto">

@@ -42,6 +42,7 @@ export function DataCentersPage() {
             ownerUnit={featured.ownerOrg?.code ?? featured.ownerUnitCode}
             teamAvatars={[]}
             dataCenter={featured}
+            dcId={featured.id}
           />
         )}
         <DcMapHealth />
@@ -55,6 +56,7 @@ export function DataCentersPage() {
             servers={String(dc.serverCount)}
             ownerUnit={dc.ownerOrg?.code ?? dc.ownerUnitCode}
             dataCenter={dc}
+            dcId={dc.id}
           />
         ))}
         {staging.map((dc) => (
