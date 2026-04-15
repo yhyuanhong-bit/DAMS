@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Progress } from '@/components/ui/progress'
 import type { Server } from '@/types'
 
@@ -6,37 +7,48 @@ interface SpecCardsProps {
 }
 
 export function SpecCards({ server }: SpecCardsProps) {
+  const { t } = useTranslation('inventory')
+
+  const cpuUtil = server.cpuUtilization ?? 0
+  const memUtil = server.memoryUtilization ?? 0
+  const storageTb = server.storageTotalTb ?? 0
+  const memTb = server.memoryTotalTb ?? 0
+
+  const networkSummary = server.networkInterfaces.length > 0
+    ? server.networkInterfaces.map((n) => `${n.speed}`).join(' / ')
+    : 'N/A'
+
   const specs = [
     {
-      category: 'Hardware Profile / CPU',
-      title: server.cpu,
-      detail: `${server.cpuCores} Cores @ Base Clock`,
-      utilization: 42,
-      utilizationLabel: 'Current Utilization: 42% Active',
+      category: t('hardwareProfileCpu'),
+      title: server.cpuModel ?? 'Unknown CPU',
+      detail: `${server.cpuCores ?? 0} Cores / ${server.cpuThreads ?? 0} Threads @ ${server.cpuClockGhz ?? 0} GHz`,
+      utilization: cpuUtil,
+      utilizationLabel: t('currentUtilization', { percent: cpuUtil }),
       bgIcon: 'memory',
     },
     {
-      category: 'Hardware Profile / Memory',
-      title: `${server.memoryGb >= 1024 ? `${(server.memoryGb / 1024).toFixed(1)} TB` : `${server.memoryGb} GB`} DDR5`,
-      detail: `${Math.ceil(server.memoryGb / 64)} x 64GB RDIMM ECC Registered`,
-      utilization: 78,
-      utilizationLabel: 'Capacity Used: 78.4% Allocated',
+      category: t('hardwareProfileMemory'),
+      title: `${memTb >= 1 ? `${memTb} TB` : `${Math.round(memTb * 1024)} GB`} ${server.memoryType ?? 'DDR'}`,
+      detail: server.memoryModules ?? 'N/A',
+      utilization: memUtil,
+      utilizationLabel: t('capacityUsed', { percent: memUtil }),
       bgIcon: 'developer_board',
     },
     {
-      category: 'Hardware Profile / Storage',
-      title: `${server.storageTb} TB ${server.storageType}`,
-      detail: `Enterprise Storage (RAID 10)`,
+      category: t('hardwareProfileStorage'),
+      title: `${storageTb} TB ${server.storageType ?? 'Unknown'}`,
+      detail: `${server.storageRaidConfig ?? 'N/A'} Configuration`,
       utilization: 15,
-      utilizationLabel: `Available space: ${(server.storageTb * 0.85).toFixed(1)} TB`,
+      utilizationLabel: t('availableSpace', { amount: (storageTb * 0.85).toFixed(1) }),
       bgIcon: 'database',
     },
     {
-      category: 'Hardware Profile / Network',
-      title: '2 x 100GbE QSFP28',
-      detail: 'Intel Ethernet Controller E810-CQDA2',
+      category: t('hardwareProfileNetwork'),
+      title: networkSummary,
+      detail: server.networkInterfaces.map((n) => `${n.name}: ${n.ip}`).join(' | ') || 'No interfaces',
       utilization: 50,
-      utilizationLabel: 'Primary: Online | Secondary: Standby',
+      utilizationLabel: t('primaryOnline'),
       bgIcon: 'hub',
       showDualBar: true,
     },

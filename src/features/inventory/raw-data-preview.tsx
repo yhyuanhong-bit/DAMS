@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { Server } from '@/types'
 
 interface RawDataPreviewProps {
@@ -5,31 +6,41 @@ interface RawDataPreviewProps {
 }
 
 export function RawDataPreview({ server }: RawDataPreviewProps) {
-  const rawData = {
-    asset_id: server.serialNumber,
+  const { t } = useTranslation('inventory')
+
+  const rawData = server.originalData ?? {
+    sn: server.sn,
     metadata: {
-      manufacturer: server.brand,
+      brand: server.brand,
+      model: server.model,
       ingest_timestamp: server.createdAt,
-      firmware_rev: 'V4.2.1-GOLD',
-      bios_locked: true,
+      sanitized: server.sanitized,
     },
-    physical: {
-      form_factor: '1U-BLADE',
-      psu_count: 2,
-      psu_wattage: 1200,
-      thermal_threshold: 85.5,
+    hardware: {
+      cpu: server.cpuModel,
+      cpu_cores: server.cpuCores,
+      memory_tb: server.memoryTotalTb,
+      memory_type: server.memoryType,
+      storage_tb: server.storageTotalTb,
+      storage_type: server.storageType,
+      raid: server.storageRaidConfig,
     },
-    tags: server.tags,
+    network: server.networkInterfaces,
+    org: {
+      sub_group: server.subGroup,
+      business_group: server.businessGroup,
+      business_division: server.businessDivision,
+    },
   }
 
   return (
     <div className="col-span-1 md:col-span-2 bg-[var(--color-surface-lowest)] p-6 border border-[var(--color-outline-variant)]/20 relative">
       <div className="flex justify-between items-center mb-4">
         <p className="text-[10px] font-bold text-[var(--color-outline-variant)] uppercase tracking-widest">
-          Raw Ingest Schema / JSON Preview
+          {t('rawIngest')}
         </p>
         <span className="text-[9px] font-mono text-[var(--color-outline-variant)]">
-          UPLOAD_ID: 0x88F22-ALPHA
+          SN: {server.sn}
         </span>
       </div>
       <div

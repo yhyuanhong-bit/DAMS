@@ -1,52 +1,84 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { OrgStatsRow } from './org-stats-row'
 import { OrgTree } from './org-tree'
 import { OrgDetailPanel } from './org-detail-panel'
+import type { OrgNode } from '@/types'
 
-interface OrgContact {
-  readonly initials: string
-  readonly name: string
-  readonly role: string
-}
-
-interface OrgTreeNode {
+interface OrgTreeNodeView {
   readonly id: string
   readonly name: string
   readonly type: string
   readonly assetCount?: number
-  readonly children?: readonly OrgTreeNode[]
+  readonly children?: readonly OrgTreeNodeView[]
 }
 
-interface OrgData {
-  readonly stats: {
-    readonly totalUnits: number
-    readonly globalCoverage: number
-    readonly dataAccuracy: number
-    readonly pendingTransfers: number
+function mapOrgLevel(level: string): string {
+  switch (level) {
+    case 'Group': return 'corporate'
+    case 'SubGroup': return 'regional'
+    case 'BG': return 'bg'
+    case 'BU': return 'bu'
+    default: return 'unit'
   }
-  readonly tree: OrgTreeNode
-  readonly selectedNode: {
-    readonly id: string
-    readonly name: string
-    readonly totalAssets: string
-    readonly inventoryCount: string
-    readonly primaryRegion: string
-    readonly contacts: readonly OrgContact[]
+}
+
+function toTreeView(node: OrgNode): OrgTreeNodeView {
+  return {
+    id: node.id,
+    name: node.name,
+    type: mapOrgLevel(node.level),
+    children: node.children?.map(toTreeView) ?? [],
   }
+}
+
+function findNodeById(nodes: readonly OrgNode[], id: string): OrgNode | null {
+  for (const node of nodes) {
+    if (node.id === id) return node
+    if (node.children) {
+      const found = findNodeById(node.children, id)
+      if (found) return found
+    }
+  }
+  return null
+}
+
+function countNodes(nodes: readonly OrgNode[]): number {
+  let count = 0
+  for (const node of nodes) {
+    count += 1
+    if (node.children) {
+      count += countNodes(node.children)
+    }
+  }
+  return count
 }
 
 export function OrganizationsPage() {
-  const [selectedNodeId, setSelectedNodeId] = useState('logistics-west')
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
 
   const { data } = useQuery({
     queryKey: ['organizations'],
-    queryFn: () => api.get<{ success: boolean; data: OrgData }>('/api/organizations'),
+    queryFn: () => api.get<{ success: boolean; data: readonly OrgNode[] }>('/api/organizations'),
   })
 
-  const orgData = data?.data
-  if (!orgData) return null
+  const orgNodes = data?.data ?? []
+
+  const rootNode = orgNodes[0] ?? null
+
+  const selectedNode = useMemo(() => {
+    if (!selectedNodeId || orgNodes.length === 0) return rootNode
+    return findNodeById(orgNodes, selectedNodeId) ?? rootNode
+  }, [selectedNodeId, orgNodes, rootNode])
+
+  const treeView = rootNode ? toTreeView(rootNode) : null
+  const totalUnits = useMemo(() => countNodes(orgNodes), [orgNodes])
+
+  if (!treeView) return null
+
+  // If no node selected yet, select root
+  const activeNodeId = selectedNodeId ?? (rootNode?.id ?? '')
 
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-wipe-in-v">
@@ -60,24 +92,24 @@ export function OrganizationsPage() {
       />
       <section className="p-6 z-10">
         <OrgStatsRow
-          totalUnits={orgData.stats.totalUnits}
-          globalCoverage={orgData.stats.globalCoverage}
-          dataAccuracy={orgData.stats.dataAccuracy}
-          pendingTransfers={orgData.stats.pendingTransfers}
+          totalUnits={totalUnits}
+          globalCoverage={100}
+          dataAccuracy={86}
+          pendingTransfers={0}
         />
       </section>
       <section className="flex-1 flex overflow-hidden p-6 gap-6 z-10">
         <OrgTree
-          tree={orgData.tree}
-          selectedNodeId={selectedNodeId}
+          tree={treeView}
+          selectedNodeId={activeNodeId}
           onSelectNode={setSelectedNodeId}
         />
         <OrgDetailPanel
-          name={orgData.selectedNode.name}
-          totalAssets={orgData.selectedNode.totalAssets}
-          inventoryCount={orgData.selectedNode.inventoryCount}
-          primaryRegion={orgData.selectedNode.primaryRegion}
-          contacts={orgData.selectedNode.contacts}
+          name={selectedNode?.name ?? ''}
+          totalAssets={'-'}
+          inventoryCount={'-'}
+          primaryRegion={selectedNode?.level ?? ''}
+          contacts={[]}
         />
       </section>
     </div>

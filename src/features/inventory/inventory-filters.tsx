@@ -1,4 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import type { DataCenter, OrgNode } from '@/types'
 
 interface InventoryFiltersProps {
   readonly selectedOrg: string | null
@@ -10,13 +14,16 @@ interface InventoryFiltersProps {
   readonly onClear: () => void
 }
 
-const ORGANIZATIONS = ['Global_Corp', 'R&D_Internal', 'Client_Vortex'] as const
-const STATUSES = [
-  { value: 'active', label: 'Operational' },
-  { value: 'maintenance', label: 'Maintenance' },
-  { value: 'inactive', label: 'Critical Failure' },
-] as const
-const DATA_CENTERS = ['ALL DATA CENTERS', 'DC-01', 'DC-02', 'DC-03', 'DC-04', 'DC-09'] as const
+function flattenOrgCodes(nodes: readonly OrgNode[]): readonly { code: string; name: string }[] {
+  const result: { code: string; name: string }[] = []
+  for (const node of nodes) {
+    result.push({ code: node.code, name: node.name })
+    if (node.children) {
+      result.push(...flattenOrgCodes(node.children))
+    }
+  }
+  return result
+}
 
 export function InventoryFilters({
   selectedOrg,
@@ -27,39 +34,61 @@ export function InventoryFilters({
   onDcChange,
   onClear,
 }: InventoryFiltersProps) {
+  const { t } = useTranslation('inventory')
+
+  const { data: orgData } = useQuery({
+    queryKey: ['organizations'],
+    queryFn: () => api.get<{ success: boolean; data: readonly OrgNode[] }>('/api/organizations'),
+  })
+
+  const { data: dcData } = useQuery({
+    queryKey: ['data-centers'],
+    queryFn: () => api.get<{ success: boolean; data: readonly DataCenter[] }>('/api/data-centers'),
+  })
+
+  const organizations = orgData?.data ? flattenOrgCodes(orgData.data).filter((o) => o.code !== 'TITAN') : []
+  const dataCenters = dcData?.data ?? []
+
+  const STATUSES = [
+    { value: 'active', label: t('operational') },
+    { value: 'standby', label: t('standby') },
+    { value: 'down', label: t('criticalFailure') },
+    { value: 'maintenance', label: t('maintenance') },
+  ] as const
+
   return (
     <div className="col-span-3 space-y-6">
       <div className="bg-[var(--color-surface-low)] p-6 space-y-8">
         {/* Organization */}
         <div className="space-y-4">
           <h3 className="text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-primary)] uppercase">
-            Organization
+            {t('organization')}
           </h3>
-          <div className="space-y-2">
-            {ORGANIZATIONS.map((org) => (
-              <label key={org} className="flex items-center gap-3 cursor-pointer group">
+          <div className="space-y-2 max-h-48 overflow-y-auto">
+            {organizations.map((org) => (
+              <label key={org.code} className="flex items-center gap-3 cursor-pointer group">
                 <div
                   className={cn(
                     'w-4 h-4 border group-hover:border-[var(--color-primary)] flex items-center justify-center',
-                    selectedOrg === org
+                    selectedOrg === org.code
                       ? 'border-[var(--color-primary)]'
                       : 'border-[var(--color-outline)]',
                   )}
-                  onClick={() => onOrgChange(selectedOrg === org ? null : org)}
+                  onClick={() => onOrgChange(selectedOrg === org.code ? null : org.code)}
                 >
-                  {selectedOrg === org ? (
+                  {selectedOrg === org.code ? (
                     <div className="w-2 h-2 bg-[var(--color-primary)]" />
                   ) : null}
                 </div>
                 <span
                   className={cn(
                     'text-xs font-mono',
-                    selectedOrg === org
+                    selectedOrg === org.code
                       ? 'text-[var(--color-on-surface-variant)]'
                       : 'text-[var(--color-outline)]',
                   )}
                 >
-                  {org}
+                  {org.code}
                 </span>
               </label>
             ))}
@@ -69,16 +98,17 @@ export function InventoryFilters({
         {/* Location */}
         <div className="space-y-4">
           <h3 className="text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-primary)] uppercase">
-            Location
+            {t('location')}
           </h3>
           <select
             value={selectedDc ?? ''}
             onChange={(e) => onDcChange(e.target.value || null)}
             className="w-full bg-[var(--color-surface-lowest)] border-b border-[var(--color-outline)]/30 text-xs font-mono py-2 focus:ring-0 focus:border-[var(--color-primary)] text-[var(--color-on-surface)]"
           >
-            {DATA_CENTERS.map((dc) => (
-              <option key={dc} value={dc === 'ALL DATA CENTERS' ? '' : dc}>
-                {dc}
+            <option value="">ALL DATA CENTERS</option>
+            {dataCenters.map((dc) => (
+              <option key={dc.id} value={dc.id}>
+                {dc.name}
               </option>
             ))}
           </select>
@@ -87,7 +117,7 @@ export function InventoryFilters({
         {/* Node Status */}
         <div className="space-y-4">
           <h3 className="text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-primary)] uppercase">
-            Node Status
+            {t('nodeStatus')}
           </h3>
           <div className="grid grid-cols-1 gap-2">
             {STATUSES.map((status) => (
@@ -111,7 +141,7 @@ export function InventoryFilters({
           onClick={onClear}
           className="w-full py-3 bg-[var(--color-surface-highest)] text-[var(--color-on-surface)] text-[10px] font-bold font-headline tracking-widest uppercase border border-[var(--color-outline-variant)]/20 hover:border-[var(--color-primary)]/50 transition-all"
         >
-          Clear All Parameters
+          {t('clearAll')}
         </button>
       </div>
 
@@ -119,7 +149,7 @@ export function InventoryFilters({
       <div className="bg-[var(--color-surface-low)] p-6 border-t-2 border-[var(--color-secondary)]">
         <div className="flex justify-between items-start mb-4">
           <span className="text-[10px] font-bold font-headline tracking-widest text-[var(--color-secondary)] uppercase">
-            Health Monitor
+            {t('healthMonitor')}
           </span>
           <span className="material-symbols-outlined text-[var(--color-secondary)] text-lg">bolt</span>
         </div>
@@ -127,7 +157,7 @@ export function InventoryFilters({
           98.2<span className="text-sm font-normal text-[var(--color-outline)] ml-1">%</span>
         </div>
         <p className="text-[10px] text-[var(--color-outline)] uppercase tracking-wider mt-1">
-          System Wide Uptime
+          {t('systemUptime')}
         </p>
       </div>
     </div>

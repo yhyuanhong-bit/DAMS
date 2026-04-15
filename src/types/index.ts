@@ -1,166 +1,195 @@
-export type UserRole = 'admin' | 'operator' | 'viewer' | 'auditor'
+export type UserRole = 'central_admin' | 'subgroup_admin' | 'audit_compliance' | 'inventory_operator' | 'guest_viewer'
 
 export interface User {
   readonly id: string
   readonly username: string
   readonly displayName: string
-  readonly email: string
   readonly role: UserRole
-  readonly orgId: string
-  readonly avatar?: string
-  readonly lastLogin?: string
+  readonly orgCode: string
+  readonly orgName?: string
+  readonly clearanceLevel: number
 }
 
 export interface OrgNode {
   readonly id: string
   readonly name: string
+  readonly code: string
+  readonly level: string
   readonly parentId: string | null
-  readonly level: number
   readonly children?: readonly OrgNode[]
 }
 
 export interface DataCenter {
   readonly id: string
   readonly name: string
-  readonly code: string
-  readonly region: string
+  readonly location: string
   readonly country: string
-  readonly city: string
-  readonly address: string
-  readonly tier: 1 | 2 | 3 | 4
-  readonly totalRacks: number
-  readonly usedRacks: number
-  readonly totalPower: number
-  readonly usedPower: number
-  readonly pue: number
-  readonly status: 'operational' | 'maintenance' | 'decommissioned'
-  readonly orgId: string
+  readonly factory: string
+  readonly building: string
+  readonly floor: string
+  readonly ownerUnitCode: string
+  readonly status: 'operational' | 'maintenance' | 'staging' | 'decommissioned'
+  readonly thermalEfficiency: number
+  readonly networkLoad: number
   readonly createdAt: string
   readonly updatedAt: string
+  readonly ownerOrg?: {
+    readonly name: string
+    readonly code: string
+  }
+  readonly serverCount: number
 }
 
 export type ServerStatus =
   | 'active'
-  | 'inactive'
+  | 'standby'
+  | 'down'
   | 'maintenance'
   | 'decommissioned'
   | 'staging'
-  | 'pending'
+
+export interface NetworkInterface {
+  readonly ip: string
+  readonly name: string
+  readonly speed: string
+}
 
 export interface Server {
-  readonly id: string
-  readonly assetId: string
-  readonly hostname: string
+  readonly sn: string
+  readonly assetTag: string | null
   readonly brand: string
   readonly model: string
-  readonly serialNumber: string
-  readonly cpu: string
-  readonly cpuCores: number
-  readonly memoryGb: number
-  readonly storageType: string
-  readonly storageTb: number
-  readonly os: string
-  readonly osVersion: string
-  readonly ipAddress: string
-  readonly macAddress: string
-  readonly dataCenterId: string
-  readonly dataCenterName: string
-  readonly rack: string
-  readonly rackUnit: number
+  readonly mgmtIp: string | null
+  readonly dataCenterId: string | null
+  readonly subGroup: string
+  readonly businessGroup: string
+  readonly businessDivision: string
   readonly status: ServerStatus
-  readonly orgId: string
-  readonly orgName: string
-  readonly purchaseDate: string
-  readonly warrantyExpiry: string
-  readonly lastAudit?: string
-  readonly tags: readonly string[]
+  readonly uploaderUnitCode: string
+  readonly lastModifiedBy: string
+  readonly sanitized: boolean
+  readonly cpuModel: string | null
+  readonly cpuCores: number | null
+  readonly cpuThreads: number | null
+  readonly cpuClockGhz: number | null
+  readonly cpuUtilization: number | null
+  readonly memoryTotalTb: number | null
+  readonly memoryType: string | null
+  readonly memoryModules: string | null
+  readonly memoryUtilization: number | null
+  readonly storageTotalTb: number | null
+  readonly storageType: string | null
+  readonly storageRaidConfig: string | null
+  readonly networkInterfaces: readonly NetworkInterface[]
+  readonly originalData: unknown
   readonly createdAt: string
   readonly updatedAt: string
+  readonly dataCenter?: {
+    readonly id: string
+    readonly name: string
+    readonly location: string
+    readonly country?: string
+    readonly factory?: string
+    readonly building?: string
+    readonly floor?: string
+    readonly ownerUnitCode?: string
+    readonly status?: string
+    readonly thermalEfficiency?: number
+    readonly networkLoad?: number
+    readonly createdAt?: string
+    readonly updatedAt?: string
+  }
+  readonly lifecycleEvents?: readonly LifecycleEvent[]
 }
 
 export interface LifecycleEvent {
   readonly id: string
   readonly serverId: string
-  readonly type: 'procurement' | 'deployment' | 'maintenance' | 'migration' | 'decommission'
-  readonly description: string
-  readonly performedBy: string
-  readonly performedAt: string
-  readonly metadata?: Record<string, unknown>
+  readonly event: string
+  readonly actor: string
+  readonly detail: string | null
+  readonly createdAt: string
 }
 
 export interface DictEntry {
   readonly id: string
   readonly category: string
-  readonly key: string
-  readonly value: string
-  readonly label: string
-  readonly sortOrder: number
-  readonly isActive: boolean
+  readonly standardVal: string
+  readonly aliasVals: readonly string[]
+  readonly autoMap: boolean
+  readonly createdAt: string
+  readonly updatedAt: string
 }
 
 export interface AliasRequest {
   readonly id: string
-  readonly serverId: string
-  readonly requestedAlias: string
-  readonly reason: string
-  readonly requestedBy: string
+  readonly proposedAlias: string
+  readonly targetStandard: string
+  readonly confidence: number
+  readonly requestor: string
+  readonly region: string
   readonly status: 'pending' | 'approved' | 'rejected'
-  readonly reviewedBy?: string
-  readonly reviewedAt?: string
+  readonly reviewedBy: string | null
   readonly createdAt: string
+  readonly updatedAt: string
 }
 
 export interface StagingRow {
   readonly id: string
-  readonly importId: string
-  readonly rowIndex: number
-  readonly data: Record<string, unknown>
-  readonly errors: readonly string[]
-  readonly status: 'pending' | 'valid' | 'invalid' | 'imported'
+  readonly batchId: string
+  readonly assetId: string
+  readonly type: string
+  readonly location: string
+  readonly sourceAlias: string
+  readonly status: 'ready' | 'auto_corrected' | 'action_required'
+  readonly correctedValue: string | null
+  readonly originalValue: string | null
+  readonly matchConfidence: number | null
+  readonly suggestedMatch: string | null
+  readonly committed: boolean
+  readonly createdAt: string
 }
 
-export interface RbacPermission {
+export interface AuditLog {
   readonly id: string
-  readonly role: UserRole
-  readonly resource: string
-  readonly action: 'create' | 'read' | 'update' | 'delete'
-  readonly allowed: boolean
+  readonly action: string
+  readonly entity: string
+  readonly entityId: string | null
+  readonly actor: string
+  readonly detail: string | null
+  readonly metadata: Record<string, unknown> | null
+  readonly createdAt: string
 }
 
 export interface DashboardStats {
+  readonly totalDataCenters: number
   readonly totalServers: number
   readonly activeServers: number
-  readonly totalDataCenters: number
-  readonly totalOrganizations: number
-  readonly serversByStatus: Record<ServerStatus, number>
-  readonly avgPue: number
-  readonly totalPowerMw: number
-  readonly uptime: number
+  readonly standbyServers: number
+  readonly downServers: number
+  readonly dataAccuracyPercent: number
+  readonly anomalousEvents: number
 }
 
 export interface AnomalyDataPoint {
   readonly timestamp: string
-  readonly value: number
-  readonly isAnomaly: boolean
-  readonly label?: string
+  readonly count: number
 }
 
 export interface RecentImport {
-  readonly id: string
-  readonly fileName: string
+  readonly batchId: string
   readonly totalRows: number
-  readonly successRows: number
-  readonly errorRows: number
-  readonly importedBy: string
-  readonly importedAt: string
-  readonly status: 'processing' | 'completed' | 'failed'
+  readonly ready: number
+  readonly autoCorrected: number
+  readonly actionRequired: number
+  readonly committed: number
+  readonly createdAt: string
 }
 
 export interface OrgDistribution {
-  readonly orgId: string
+  readonly orgCode: string
   readonly orgName: string
   readonly serverCount: number
-  readonly percentage: number
 }
 
 export interface Notification {
@@ -181,3 +210,5 @@ export interface PaginatedResponse<T> {
     readonly totalPages: number
   }
 }
+
+export type RbacMatrix = Record<string, Record<string, readonly string[]>>

@@ -6,33 +6,24 @@ import { DcCardCompact } from './dc-card-compact'
 import { DcStagingCard } from './dc-staging-card'
 import { DcMapHealth } from './dc-map-health'
 import { GlobalTelemetry } from './global-telemetry'
-
-interface DataCenterItem {
-  readonly id: string
-  readonly name: string
-  readonly status: string
-  readonly location: string
-  readonly activeUnits: number
-  readonly factory: string
-  readonly building?: string
-  readonly floor?: string
-  readonly ownerUnit: string
-  readonly servers?: string
-  readonly teamAvatars?: readonly string[]
-  readonly completionPercent?: number
-  readonly featured: boolean
-}
+import type { DataCenter } from '@/types'
 
 export function DataCentersPage() {
   const { data } = useQuery({
     queryKey: ['data-centers'],
     queryFn: () =>
-      api.get<{ success: boolean; data: readonly DataCenterItem[] }>('/api/data-centers'),
+      api.get<{ success: boolean; data: readonly DataCenter[] }>('/api/data-centers'),
   })
 
   const dataCenters = data?.data ?? []
-  const featured = dataCenters.find((dc) => dc.featured)
-  const compact = dataCenters.filter((dc) => !dc.featured && dc.status !== 'staging')
+
+  // Pick the highest-traffic operational DC as featured
+  const operational = dataCenters.filter((dc) => dc.status === 'operational')
+  const featured = operational.length > 0
+    ? operational.reduce((best, dc) => dc.networkLoad > best.networkLoad ? dc : best, operational[0])
+    : null
+
+  const compact = dataCenters.filter((dc) => dc !== featured && dc.status !== 'staging')
   const staging = dataCenters.filter((dc) => dc.status === 'staging')
 
   return (
@@ -44,12 +35,12 @@ export function DataCentersPage() {
             name={featured.name}
             location={featured.location}
             status={featured.status}
-            activeUnits={featured.activeUnits}
+            activeUnits={featured.serverCount}
             factory={featured.factory}
-            building={featured.building ?? ''}
-            floor={featured.floor ?? ''}
-            ownerUnit={featured.ownerUnit}
-            teamAvatars={featured.teamAvatars ?? []}
+            building={featured.building}
+            floor={featured.floor}
+            ownerUnit={featured.ownerOrg?.code ?? featured.ownerUnitCode}
+            teamAvatars={[]}
           />
         )}
         <DcMapHealth />
@@ -60,8 +51,8 @@ export function DataCentersPage() {
             location={dc.location}
             status={dc.status}
             factory={dc.factory}
-            servers={dc.servers ?? String(dc.activeUnits)}
-            ownerUnit={dc.ownerUnit}
+            servers={String(dc.serverCount)}
+            ownerUnit={dc.ownerOrg?.code ?? dc.ownerUnitCode}
           />
         ))}
         {staging.map((dc) => (
@@ -69,7 +60,7 @@ export function DataCentersPage() {
             key={dc.id}
             name={dc.name}
             location={dc.location}
-            completionPercent={dc.completionPercent ?? 0}
+            completionPercent={Math.round(dc.networkLoad * 100)}
           />
         ))}
       </div>

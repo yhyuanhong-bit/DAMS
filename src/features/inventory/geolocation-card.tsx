@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { Server } from '@/types'
 
 interface GeolocationCardProps {
@@ -5,6 +6,13 @@ interface GeolocationCardProps {
 }
 
 export function GeolocationCard({ server }: GeolocationCardProps) {
+  const { t } = useTranslation('inventory')
+
+  const dcName = server.dataCenter?.name ?? 'Unknown'
+  const dcLocation = server.dataCenter?.location ?? 'Unknown'
+  const dcBuilding = server.dataCenter?.building ?? ''
+  const dcFloor = server.dataCenter?.floor ?? ''
+
   return (
     <div className="mt-8 bg-[var(--color-surface-low)] h-48 relative overflow-hidden flex items-center justify-center">
       {/* Background pattern overlay */}
@@ -19,18 +27,18 @@ export function GeolocationCard({ server }: GeolocationCardProps) {
 
       <div className="relative z-10 text-center">
         <p className="text-[10px] font-bold text-[var(--color-primary-container)] uppercase tracking-widest mb-2">
-          Geolocation Anchor
+          {t('geolocation')}
         </p>
         <p className="text-2xl font-headline font-bold text-[var(--color-on-surface)] tracking-tighter">
-          DATACENTER-{server.dataCenterName} [{server.dataCenterName}]
+          {dcName}
         </p>
         <p className="text-xs text-[var(--color-outline)] mt-1">
-          41.8781 N, 87.6298 W -- Rack {server.rack} -- Position {server.rackUnit}
+          {dcLocation} {dcBuilding ? `-- ${dcBuilding}` : ''} {dcFloor ? `-- ${dcFloor}` : ''}
         </p>
       </div>
 
       <div className="absolute bottom-4 right-4 bg-[var(--color-primary)] text-[var(--color-on-primary)] px-3 py-1 text-[10px] font-bold uppercase tracking-widest">
-        Verified
+        {t('verified')}
       </div>
     </div>
   )

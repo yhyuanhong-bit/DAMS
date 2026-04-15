@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
 import { Fab } from '@/components/ui/fab'
 import { KpiCards } from './kpi-cards'
@@ -9,15 +10,16 @@ import { SubsidiaryDistribution } from './subsidiary-distribution'
 import type { DashboardStats, AnomalyDataPoint, RecentImport, OrgDistribution } from '@/types'
 
 export function DashboardPage() {
+  const { t } = useTranslation('common')
   const { data: statsData } = useQuery({
     queryKey: ['dashboard', 'stats'],
     queryFn: () => api.get<{ success: boolean; data: DashboardStats }>('/api/dashboard/stats'),
   })
 
   const { data: anomalyData } = useQuery({
-    queryKey: ['dashboard', 'anomaly'],
+    queryKey: ['dashboard', 'anomalies'],
     queryFn: () =>
-      api.get<{ success: boolean; data: readonly AnomalyDataPoint[] }>('/api/dashboard/anomaly'),
+      api.get<{ success: boolean; data: readonly AnomalyDataPoint[] }>('/api/dashboard/anomalies'),
   })
 
   const { data: importsData } = useQuery({
@@ -43,7 +45,7 @@ export function DashboardPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <span className="text-sm text-[var(--color-outline)] uppercase tracking-widest">
-          Loading telemetry...
+          {t('loadingTelemetry')}
         </span>
       </div>
     )

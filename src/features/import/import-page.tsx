@@ -1,70 +1,73 @@
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
 import { UploadZone } from './upload-zone'
 import { PreprocessTelemetry } from './preprocess-telemetry'
 import { StagingTable } from './staging-table'
 import { AiSuggestionCards } from './ai-suggestion-cards'
-
-interface ImportData {
-  readonly telemetry: {
-    readonly validationProgress: number
-    readonly passCount: number
-    readonly autoCount: number
-    readonly waitCount: number
-    readonly totalRows: number
-  }
-  readonly stagingRows: readonly {
-    readonly id: string
-    readonly assetId: string
-    readonly type: string
-    readonly location: string
-    readonly sourceAlias: string
-    readonly correctedAlias?: string
-    readonly matchPercent?: number
-    readonly status: 'ready' | 'auto-corrected' | 'action-required'
-  }[]
-  readonly suggestions: readonly {
-    readonly id: string
-    readonly detected: string
-    readonly matchPercent: number
-    readonly target: string
-  }[]
-}
+import type { StagingRow } from '@/types'
 
 export function ImportPage() {
+  const { t } = useTranslation('import')
   const { data } = useQuery({
-    queryKey: ['import'],
-    queryFn: () => api.get<{ success: boolean; data: ImportData }>('/api/import'),
+    queryKey: ['import', 'staging'],
+    queryFn: () => api.get<{ success: boolean; data: readonly StagingRow[] }>('/api/import/staging'),
   })
 
-  const importData = data?.data
-  if (!importData) return null
+  const stagingRows = data?.data ?? []
+
+  const readyCount = stagingRows.filter((r) => r.status === 'ready').length
+  const autoCount = stagingRows.filter((r) => r.status === 'auto_corrected').length
+  const waitCount = stagingRows.filter((r) => r.status === 'action_required').length
+  const totalRows = stagingRows.length
+  const validationProgress = totalRows > 0 ? Math.round(((readyCount + autoCount) / totalRows) * 100) : 0
+
+  // Map staging rows to expected format for StagingTable
+  const formattedRows = stagingRows.map((row) => ({
+    id: row.id,
+    assetId: row.assetId,
+    type: row.type,
+    location: row.location,
+    sourceAlias: row.sourceAlias,
+    correctedAlias: row.correctedValue ?? undefined,
+    matchPercent: row.matchConfidence ? Math.round(row.matchConfidence * 100) : undefined,
+    status: row.status === 'auto_corrected' ? 'auto-corrected' as const : row.status === 'action_required' ? 'action-required' as const : 'ready' as const,
+  }))
+
+  // Build suggestions from action_required rows that have suggestedMatch
+  const suggestions = stagingRows
+    .filter((r) => r.status === 'action_required' && r.suggestedMatch)
+    .map((r) => ({
+      id: r.id,
+      detected: r.sourceAlias,
+      matchPercent: r.matchConfidence ? Math.round(r.matchConfidence * 100) : 30,
+      target: r.suggestedMatch!,
+    }))
 
   return (
     <div className="p-8 flex gap-8 animate-wipe-in-v">
       <div className="flex-1 space-y-8">
         <section>
           <h2 className="text-3xl font-black font-headline tracking-tighter text-primary">
-            DATA STAGING &amp; INGESTION
+            {t('dataStagingIngestion')}
           </h2>
           <p className="text-outline text-sm mt-1 max-w-2xl font-body">
-            Upload raw asset telemetry. System will perform fuzzy-logic mapping and auto-correction
-            before committing to the primary inventory.
+            {t('uploadDescription')}
           </p>
         </section>
         <div className="grid grid-cols-12 gap-6">
           <UploadZone />
           <PreprocessTelemetry
-            validationProgress={importData.telemetry.validationProgress}
-            passCount={importData.telemetry.passCount}
-            autoCount={importData.telemetry.autoCount}
-            waitCount={importData.telemetry.waitCount}
-            totalRows={importData.telemetry.totalRows}
+            validationProgress={validationProgress}
+            passCount={readyCount}
+            autoCount={autoCount}
+            waitCount={waitCount}
+            totalRows={totalRows}
           />
         </div>
-        <StagingTable rows={importData.stagingRows} />
+        <StagingTable rows={formattedRows} />
       </div>
-      <AiSuggestionCards suggestions={importData.suggestions} />
+      <AiSuggestionCards suggestions={suggestions} />
     </div>
   )
 }

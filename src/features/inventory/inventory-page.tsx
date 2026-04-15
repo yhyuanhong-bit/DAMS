@@ -13,6 +13,7 @@ interface InventorySearch {
   readonly status?: string
   readonly org?: string
   readonly dc?: string
+  readonly search?: string
 }
 
 export function InventoryPage() {
@@ -23,6 +24,7 @@ export function InventoryPage() {
   const status = search.status ?? null
   const org = search.org ?? null
   const dc = search.dc ?? null
+  const searchTerm = search.search ?? null
 
   const updateSearch = (updates: Partial<InventorySearch>) => {
     navigate({
@@ -36,15 +38,16 @@ export function InventoryPage() {
   }
 
   const { data } = useQuery({
-    queryKey: ['servers', page, status, org, dc],
+    queryKey: ['servers', page, status, org, dc, searchTerm],
     queryFn: () => {
       const params = new URLSearchParams()
       params.set('page', String(page))
-      params.set('limit', '10')
+      params.set('pageSize', '10')
       if (status) params.set('status', status)
       if (org) params.set('org', org)
       if (dc) params.set('dc', dc)
-      return api.get<PaginatedResponse<Server>>(`/api/servers?${params.toString()}`)
+      if (searchTerm) params.set('search', searchTerm)
+      return api.get<{ success: boolean } & PaginatedResponse<Server>>(`/api/servers?${params.toString()}`)
     },
   })
 

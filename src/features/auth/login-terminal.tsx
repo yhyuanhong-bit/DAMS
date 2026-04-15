@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/stores/auth-store'
-import { api } from '@/lib/api'
+import { api, setStoredToken } from '@/lib/api'
 import type { User } from '@/types'
 
 export function LoginTerminal() {
@@ -22,11 +22,12 @@ export function LoginTerminal() {
     setLoading(true)
 
     try {
-      const res = await api.post<{ success: boolean; data: User }>('/api/auth/login', {
+      const res = await api.post<{ success: boolean; data: { token: string; user: User } }>('/api/auth/login', {
         username,
         password,
       })
-      login(res.data)
+      setStoredToken(res.data.token)
+      login(res.data.user)
       navigate({ to: '/' })
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Login failed'
@@ -46,10 +47,10 @@ export function LoginTerminal() {
         <div className="mb-10 flex items-center justify-between">
           <div>
             <h2 className="font-headline text-2xl font-bold tracking-tight text-[var(--color-on-surface)]">
-              SECURE GATEWAY
+              {t('secureGateway')}
             </h2>
             <p className="text-[var(--color-outline)] text-xs uppercase tracking-[0.3em] font-medium mt-1">
-              Authorized Access Only
+              {t('authorizedOnly')}
             </p>
           </div>
           <span
@@ -63,7 +64,7 @@ export function LoginTerminal() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-1">
             <label className="block text-[10px] font-bold text-[var(--color-primary)] uppercase tracking-widest pl-1">
-              {t('username', 'Enterprise ID')}
+              {t('username')}
             </label>
             <Input
               icon="badge"
@@ -77,7 +78,7 @@ export function LoginTerminal() {
 
           <div className="space-y-1">
             <label className="block text-[10px] font-bold text-[var(--color-primary)] uppercase tracking-widest pl-1">
-              {t('password', 'Access Cipher')}
+              {t('password')}
             </label>
             <Input
               icon="key"
@@ -97,10 +98,10 @@ export function LoginTerminal() {
             </span>
             <div className="text-center">
               <p className="text-[10px] text-[var(--color-outline)] uppercase tracking-widest font-bold">
-                Biometric Authentication
+                {t('biometric')}
               </p>
               <p className="text-[9px] text-[var(--color-outline-variant)] mt-1">
-                Insert TitanToken or scan fingerprint
+                {t('biometricHint')}
               </p>
             </div>
           </div>
@@ -116,15 +117,15 @@ export function LoginTerminal() {
               className="w-full bg-[var(--color-primary)] hover:bg-[var(--color-primary-container)] text-[var(--color-on-primary)] font-headline font-black py-5 uppercase tracking-[0.4em] shadow-[0_0_20px_rgba(0,229,255,0.2)] hover:shadow-[0_0_30px_rgba(0,229,255,0.4)]"
               icon="arrow_forward"
             >
-              {loading ? 'Authenticating...' : t('login', 'Initiate Login')}
+              {loading ? t('authenticating') : t('initiateLogin')}
             </Button>
 
             <div className="flex justify-between items-center text-[10px] uppercase tracking-widest">
               <a href="#" className="text-[var(--color-outline-variant)] hover:text-[var(--color-primary)] transition-colors">
-                {t('forgotPassword', 'Credential Recovery')}
+                {t('credentialRecovery')}
               </a>
               <a href="#" className="text-[var(--color-outline-variant)] hover:text-[var(--color-primary)] transition-colors">
-                SSO Direct
+                {t('ssoDirect')}
               </a>
             </div>
           </div>
@@ -133,7 +134,7 @@ export function LoginTerminal() {
         <div className="mt-10 border-t border-[var(--color-outline-variant)]/10 pt-4 flex items-start gap-3">
           <span className="material-symbols-outlined text-[var(--color-secondary)] text-sm">warning</span>
           <p className="text-[9px] text-[var(--color-outline)] leading-tight uppercase">
-            Unauthorised access to GIDC assets is strictly prohibited and subject to protocol termination under Section 42-A.
+            {t('securityWarning')}
           </p>
         </div>
       </div>

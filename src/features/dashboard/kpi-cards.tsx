@@ -26,33 +26,33 @@ export function KpiCards({ stats }: KpiCardsProps) {
     {
       label: t('totalDataCenters'),
       value: formatNumber(stats.totalDataCenters),
-      subtitle: '+3.2% Global Expansion',
+      subtitle: t('globalExpansion'),
       subtitleColor: 'text-[var(--color-primary-container)]',
       icon: 'hub',
       iconColor: 'text-[var(--color-primary)]',
       borderColor: 'border-[var(--color-primary)]',
     },
     {
-      label: t('activeServers', 'Total Active Servers'),
+      label: t('activeServers'),
       value: formatNumber(stats.activeServers),
-      subtitle: 'OPTIMAL Cluster Health',
+      subtitle: t('optimalClusterHealth'),
       subtitleColor: 'text-[var(--color-primary-container)]',
       icon: 'dns',
       iconColor: 'text-[var(--color-primary)]',
       borderColor: 'border-[var(--color-primary)]',
     },
     {
-      label: 'Data Accuracy Index',
-      value: '99.8%',
+      label: t('dataAccuracyIndex'),
+      value: `${stats.dataAccuracyPercent}%`,
       icon: 'verified',
       iconColor: 'text-[var(--color-secondary)]',
       borderColor: 'border-[var(--color-secondary)]',
       showProgress: true,
     },
     {
-      label: t('anomalyDetection', 'Anomalous Events'),
-      value: '14',
-      subtitle: 'Critical Triage Required',
+      label: t('anomalousEvents'),
+      value: String(stats.anomalousEvents),
+      subtitle: t('criticalTriageRequired'),
       subtitleColor: 'text-[var(--color-error)]',
       icon: 'warning',
       iconColor: 'text-[var(--color-error)]',
@@ -82,7 +82,7 @@ export function KpiCards({ stats }: KpiCardsProps) {
             </h2>
             {card.showProgress ? (
               <div className="flex items-center gap-2 mt-1">
-                <Progress value={99.8} variant="warning" />
+                <Progress value={stats.dataAccuracyPercent} variant="warning" />
               </div>
             ) : card.subtitle ? (
               <div className="flex items-center gap-2 mt-1">

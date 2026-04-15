@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
 import { OrgTreeEditor } from './org-tree-editor'
 import { MappingDictionary } from './mapping-dictionary'
 import { AliasSuggestions } from './alias-suggestions'
 import { RbacMatrix } from './rbac-matrix'
+import type { OrgNode, DictEntry, AliasRequest, RbacMatrix as RbacMatrixType } from '@/types'
 
 interface TreeNode {
   readonly id: string
@@ -14,69 +16,132 @@ interface TreeNode {
   readonly children?: readonly TreeNode[]
 }
 
-interface SettingsData {
-  readonly orgTree: readonly TreeNode[]
-  readonly mappings: readonly {
-    readonly id: string
-    readonly sourceString: string
-    readonly canonicalName: string
-    readonly type: string
-    readonly autoMap: boolean
-  }[]
-  readonly aliasSuggestions: readonly {
-    readonly id: string
-    readonly unmappedImport: string
-    readonly confidence: number
-    readonly suggestedAlias: string
-  }[]
-  readonly rbacMatrix: readonly {
-    readonly permissionKey: string
-    readonly roles: {
-      readonly systemAdmin: string
-      readonly siteManager: string
-      readonly auditCompliance: string
-      readonly inventoryOp: string
-      readonly guestViewer: string
+function orgToTreeNode(node: OrgNode, depth: number): TreeNode {
+  const iconMap: Record<string, string> = {
+    Group: 'corporate_fare',
+    SubGroup: 'hub',
+    BG: 'business_center',
+    BU: 'domain',
+  }
+  return {
+    id: node.id,
+    name: node.name,
+    icon: iconMap[node.level] ?? 'folder',
+    expanded: depth < 2,
+    children: node.children?.map((c) => orgToTreeNode(c, depth + 1)),
+  }
+}
+
+function rbacToRows(matrix: RbacMatrixType): readonly {
+  readonly permissionKey: string
+  readonly roles: {
+    readonly systemAdmin: string
+    readonly siteManager: string
+    readonly auditCompliance: string
+    readonly inventoryOp: string
+    readonly guestViewer: string
+  }
+}[] {
+  const resources = new Set<string>()
+  for (const perms of Object.values(matrix)) {
+    for (const resource of Object.keys(perms)) {
+      resources.add(resource)
     }
-  }[]
+  }
+
+  return Array.from(resources).map((resource) => ({
+    permissionKey: resource,
+    roles: {
+      systemAdmin: (matrix.central_admin?.[resource]?.length ?? 0) >= 4 ? 'full' : (matrix.central_admin?.[resource]?.length ?? 0) > 0 ? 'read' : 'none',
+      siteManager: (matrix.subgroup_admin?.[resource]?.length ?? 0) >= 3 ? 'full' : (matrix.subgroup_admin?.[resource]?.length ?? 0) > 0 ? 'read' : 'none',
+      auditCompliance: (matrix.audit_compliance?.[resource]?.length ?? 0) >= 3 ? 'full' : (matrix.audit_compliance?.[resource]?.length ?? 0) > 0 ? 'read' : 'none',
+      inventoryOp: (matrix.inventory_operator?.[resource]?.length ?? 0) >= 3 ? 'full' : (matrix.inventory_operator?.[resource]?.length ?? 0) > 0 ? 'read' : 'none',
+      guestViewer: (matrix.guest_viewer?.[resource]?.length ?? 0) >= 3 ? 'full' : (matrix.guest_viewer?.[resource]?.length ?? 0) > 0 ? 'read' : 'none',
+    },
+  }))
 }
 
 export function SettingsPage() {
-  const { data } = useQuery({
-    queryKey: ['settings'],
-    queryFn: () => api.get<{ success: boolean; data: SettingsData }>('/api/settings'),
+  const { t } = useTranslation('settings')
+
+  const { data: orgData } = useQuery({
+    queryKey: ['settings', 'organizations'],
+    queryFn: () => api.get<{ success: boolean; data: readonly OrgNode[] }>('/api/organizations'),
   })
 
-  const settingsData = data?.data
-  if (!settingsData) return null
+  const { data: dictData } = useQuery({
+    queryKey: ['settings', 'dictionary'],
+    queryFn: () => api.get<{ success: boolean; data: readonly DictEntry[] }>('/api/dictionary'),
+  })
+
+  const { data: requestsData } = useQuery({
+    queryKey: ['settings', 'requests'],
+    queryFn: () => api.get<{ success: boolean; data: readonly AliasRequest[] }>('/api/dictionary/requests'),
+  })
+
+  const { data: rbacData } = useQuery({
+    queryKey: ['settings', 'rbac'],
+    queryFn: () => api.get<{ success: boolean; data: RbacMatrixType }>('/api/settings/rbac'),
+  })
+
+  const orgNodes = orgData?.data ?? []
+  const dictEntries = dictData?.data ?? []
+  const requests = requestsData?.data ?? []
+  const rbacMatrix = rbacData?.data
+
+  // Convert org tree to settings tree nodes
+  const orgTree = orgNodes.map((node) => orgToTreeNode(node, 0))
+
+  // Convert dict entries to mapping rows
+  const mappings = dictEntries.map((entry) => ({
+    id: entry.id,
+    sourceString: entry.aliasVals.join(', ') || entry.standardVal,
+    canonicalName: entry.standardVal,
+    type: entry.category,
+    autoMap: entry.autoMap,
+  }))
+
+  // Convert pending requests to alias suggestions
+  const aliasSuggestions = requests
+    .filter((r) => r.status === 'pending')
+    .map((r) => ({
+      id: r.id,
+      unmappedImport: r.proposedAlias,
+      confidence: Math.round(r.confidence * 100),
+      suggestedAlias: r.targetStandard,
+    }))
+
+  // Convert RBAC matrix
+  const rbacRows = rbacMatrix ? rbacToRows(rbacMatrix) : []
+
+  const isLoaded = orgData && dictData && requestsData && rbacData
+  if (!isLoaded) return null
 
   return (
     <div className="p-8 min-h-screen overflow-y-auto animate-wipe-in-v">
       <div className="mb-10 flex justify-between items-end">
         <div>
           <h1 className="text-4xl font-black font-headline tracking-tighter text-on-surface uppercase">
-            Dictionary &amp; Organization
+            {t('dictionaryOrganization')}
           </h1>
           <p className="text-outline mt-2 max-w-2xl font-body text-sm leading-relaxed">
-            Manage the structural integrity of the GIDC-Inventory system. Define global
-            hierarchies, normalize disparate brand data through dictionary mapping, and enforce RBAC
-            protocols.
+            {t('settingsDescription')}
           </p>
         </div>
         <div className="flex gap-4">
           <button className="bg-surface-container-highest text-on-surface px-6 py-2 font-headline text-xs tracking-widest uppercase hover:bg-surface-bright transition-colors border border-outline-variant/20">
-            Export Schema
+            {t('exportSchema')}
           </button>
           <button className="bg-primary text-on-primary px-6 py-2 font-headline text-xs tracking-widest uppercase font-bold hover:brightness-110 transition-all shadow-[0_0_20px_rgba(0,229,255,0.2)]">
-            Save Configuration
+            {t('saveConfiguration')}
           </button>
         </div>
       </div>
       <div className="grid grid-cols-12 gap-6 pb-12">
-        <OrgTreeEditor nodes={settingsData.orgTree} />
-        <MappingDictionary mappings={settingsData.mappings} />
-        <AliasSuggestions suggestions={settingsData.aliasSuggestions} />
-        <RbacMatrix rows={settingsData.rbacMatrix} />
+        <OrgTreeEditor nodes={orgTree} />
+        <MappingDictionary mappings={mappings} />
+        <AliasSuggestions suggestions={aliasSuggestions} />
+        <RbacMatrix rows={rbacRows} />
       </div>
     </div>
   )

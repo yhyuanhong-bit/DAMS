@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import type { Server } from '@/types'
 
@@ -12,9 +13,9 @@ function getStatusVariant(status: Server['status']): 'operational' | 'warning' |
       return 'operational'
     case 'maintenance':
     case 'staging':
-    case 'pending':
+    case 'standby':
       return 'warning'
-    case 'inactive':
+    case 'down':
     case 'decommissioned':
       return 'critical'
     default:
@@ -22,24 +23,26 @@ function getStatusVariant(status: Server['status']): 'operational' | 'warning' |
   }
 }
 
-function getStatusLabel(status: Server['status']): string {
-  switch (status) {
-    case 'active':
-      return 'Active'
-    case 'maintenance':
-      return 'Standby'
-    case 'inactive':
-      return 'Down'
-    case 'decommissioned':
-      return 'Decom'
-    case 'staging':
-      return 'Staging'
-    case 'pending':
-      return 'Pending'
-  }
-}
-
 export function InventoryTable({ servers }: InventoryTableProps) {
+  const { t } = useTranslation('inventory')
+
+  function getStatusLabel(status: Server['status']): string {
+    switch (status) {
+      case 'active':
+        return t('active')
+      case 'maintenance':
+        return t('standby')
+      case 'down':
+        return t('down')
+      case 'decommissioned':
+        return t('decom')
+      case 'staging':
+        return t('staging')
+      case 'standby':
+        return t('standby')
+    }
+  }
+
   return (
     <div className="col-span-9">
       <div className="bg-[var(--color-surface-low)] overflow-hidden">
@@ -48,85 +51,82 @@ export function InventoryTable({ servers }: InventoryTableProps) {
             <thead>
               <tr className="bg-[var(--color-surface-highest)]">
                 <th className="px-4 py-3 text-left text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-outline)] uppercase">
-                  SN
+                  {t('sn')}
                 </th>
                 <th className="px-4 py-3 text-left text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-outline)] uppercase">
-                  Asset Tag
+                  {t('assetTag')}
                 </th>
                 <th className="px-4 py-3 text-left text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-outline)] uppercase">
-                  Brand
+                  {t('brand')}
                 </th>
                 <th className="px-4 py-3 text-left text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-outline)] uppercase">
-                  Model
+                  {t('model')}
                 </th>
                 <th className="px-4 py-3 text-left text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-outline)] uppercase">
-                  IP Address
+                  {t('ipAddress')}
                 </th>
                 <th className="px-4 py-3 text-left text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-outline)] uppercase">
-                  DC
+                  {t('dc')}
                 </th>
                 <th className="px-4 py-3 text-left text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-outline)] uppercase">
-                  BG/BU
+                  {t('bgBu')}
                 </th>
                 <th className="px-4 py-3 text-left text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-outline)] uppercase">
-                  Status
+                  {t('status')}
                 </th>
               </tr>
             </thead>
             <tbody className="bg-[var(--color-surface)]">
-              {servers.map((server) => {
-                const isSanitized = server.tags.includes('SANITIZED')
-                return (
-                  <tr
-                    key={server.id}
-                    className="hover:bg-[var(--color-surface-highest)] transition-colors group cursor-pointer"
-                  >
-                    <td className="px-4 py-4 text-xs font-mono">
-                      <Link
-                        to="/inventory/$assetId"
-                        params={{ assetId: server.id }}
-                        className="flex items-center gap-2"
-                      >
-                        <span className={isSanitized ? 'text-[var(--color-primary)]' : 'text-[var(--color-on-surface)]'}>
-                          {server.serialNumber}
+              {servers.map((server) => (
+                <tr
+                  key={server.sn}
+                  className="hover:bg-[var(--color-surface-highest)] transition-colors group cursor-pointer"
+                >
+                  <td className="px-4 py-4 text-xs font-mono">
+                    <Link
+                      to="/inventory/$assetId"
+                      params={{ assetId: server.sn }}
+                      className="flex items-center gap-2"
+                    >
+                      <span className={server.sanitized ? 'text-[var(--color-primary)]' : 'text-[var(--color-on-surface)]'}>
+                        {server.sn}
+                      </span>
+                      {server.sanitized ? (
+                        <span
+                          className="material-symbols-outlined text-[10px] text-[var(--color-primary)]"
+                          style={{ fontVariationSettings: "'FILL' 1" }}
+                          title="Smart Sanitizer applied"
+                        >
+                          auto_fix_high
                         </span>
-                        {isSanitized ? (
-                          <span
-                            className="material-symbols-outlined text-[10px] text-[var(--color-primary)]"
-                            style={{ fontVariationSettings: "'FILL' 1" }}
-                            title="Smart Sanitizer applied"
-                          >
-                            auto_fix_high
-                          </span>
-                        ) : null}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-4 text-xs font-mono text-[var(--color-primary-fixed)]">
-                      {server.assetId}
-                    </td>
-                    <td className="px-4 py-4 text-xs font-headline font-bold text-[var(--color-on-surface-variant)]">
-                      {server.brand}
-                    </td>
-                    <td className="px-4 py-4 text-xs font-mono text-[var(--color-outline)]">
-                      {server.model}
-                    </td>
-                    <td className="px-4 py-4 text-xs font-mono text-[var(--color-on-surface)]">
-                      {server.ipAddress}
-                    </td>
-                    <td className="px-4 py-4 text-xs font-mono text-[var(--color-outline)]">
-                      {server.dataCenterName}
-                    </td>
-                    <td className="px-4 py-4 text-xs font-mono text-[var(--color-outline)]">
-                      {server.orgName}
-                    </td>
-                    <td className="px-4 py-4">
-                      <Badge variant={getStatusVariant(server.status)}>
-                        {getStatusLabel(server.status)}
-                      </Badge>
-                    </td>
-                  </tr>
-                )
-              })}
+                      ) : null}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-4 text-xs font-mono text-[var(--color-primary-fixed)]">
+                    {server.assetTag ?? '-'}
+                  </td>
+                  <td className="px-4 py-4 text-xs font-headline font-bold text-[var(--color-on-surface-variant)]">
+                    {server.brand}
+                  </td>
+                  <td className="px-4 py-4 text-xs font-mono text-[var(--color-outline)]">
+                    {server.model}
+                  </td>
+                  <td className="px-4 py-4 text-xs font-mono text-[var(--color-on-surface)]">
+                    {server.mgmtIp ?? '-'}
+                  </td>
+                  <td className="px-4 py-4 text-xs font-mono text-[var(--color-outline)]">
+                    {server.dataCenter?.name ?? '-'}
+                  </td>
+                  <td className="px-4 py-4 text-xs font-mono text-[var(--color-outline)]">
+                    {server.businessGroup}
+                  </td>
+                  <td className="px-4 py-4">
+                    <Badge variant={getStatusVariant(server.status)}>
+                      {getStatusLabel(server.status)}
+                    </Badge>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
