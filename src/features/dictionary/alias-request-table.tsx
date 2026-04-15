@@ -1,8 +1,12 @@
+import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { DictFormDialog } from './dict-form-dialog'
 import { api } from '@/lib/api'
-import type { DictEntry } from '@/types'
+import { exportToCSV, todayStamp } from '@/lib/export'
+import { useAuthStore } from '@/stores/auth-store'
+import { hasPermission } from '@/lib/permissions'
+import type { AuditLog, DictEntry, UserRole } from '@/types'
 
 interface AliasRequest {
   readonly id: string
@@ -21,6 +25,28 @@ interface AliasRequestTableProps {
 export function AliasRequestTable({ requests }: AliasRequestTableProps) {
   const { t } = useTranslation('dictionary')
   const queryClient = useQueryClient()
+  const user = useAuthStore((s) => s.user)
+  const role = (user?.role ?? 'guest_viewer') as UserRole
+  const canApprove = hasPermission(role, 'canApproveAliases')
+  const [isExportingLog, setIsExportingLog] = useState(false)
+
+  async function handleExportLog() {
+    setIsExportingLog(true)
+    try {
+      const res = await api.get<{ success: boolean; data: readonly AuditLog[] }>('/api/dictionary/audit-log')
+      const logs = res.data ?? []
+      const rows = logs.map((log) => ({
+        Timestamp: log.createdAt,
+        Action: log.action,
+        Entity: log.entity,
+        Actor: log.actor,
+        Detail: log.detail ?? '',
+      }))
+      exportToCSV(rows, `GIDC-Dictionary-AuditLog-${todayStamp()}`)
+    } finally {
+      setIsExportingLog(false)
+    }
+  }
 
   const reviewMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: 'approved' | 'rejected' }) =>
@@ -52,16 +78,23 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
           {t('newAliasRequests')}
         </h3>
         <div className="flex gap-2">
+          {canApprove ? (
+            <button
+              type="button"
+              onClick={() => bulkApproveMutation.mutate()}
+              disabled={bulkApproveMutation.isPending}
+              className="bg-primary text-on-primary px-4 py-1 text-[10px] font-bold uppercase hover:opacity-90 transition-opacity disabled:opacity-50"
+            >
+              {bulkApproveMutation.isPending ? 'Approving...' : t('approveHighConfidence')}
+            </button>
+          ) : null}
           <button
             type="button"
-            onClick={() => bulkApproveMutation.mutate()}
-            disabled={bulkApproveMutation.isPending}
-            className="bg-primary text-on-primary px-4 py-1 text-[10px] font-bold uppercase hover:opacity-90 transition-opacity disabled:opacity-50"
+            onClick={handleExportLog}
+            disabled={isExportingLog}
+            className="border border-outline px-4 py-1 text-[10px] font-bold uppercase hover:bg-surface-container-highest transition-colors disabled:opacity-50"
           >
-            {bulkApproveMutation.isPending ? 'Approving...' : t('approveHighConfidence')}
-          </button>
-          <button className="border border-outline px-4 py-1 text-[10px] font-bold uppercase hover:bg-surface-container-highest transition-colors">
-            {t('exportLog')}
+            {isExportingLog ? 'Exporting...' : t('exportLog')}
           </button>
         </div>
       </div>
@@ -120,37 +153,43 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
                 </div>
               </div>
               <div className="col-span-2 flex justify-end gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button
-                  type="button"
-                  onClick={() => reviewMutation.mutate({ id: req.id, status: 'approved' })}
-                  disabled={reviewMutation.isPending}
-                  title="Approve"
-                >
-                  <span className="material-symbols-outlined text-primary cursor-pointer text-lg hover:scale-110 transition-transform">
-                    check_circle
-                  </span>
-                </button>
-                <DictFormDialog
-                  mode="edit"
-                  entry={editEntry}
-                  trigger={
-                    <button type="button" title="Edit">
-                      <span className="material-symbols-outlined text-secondary cursor-pointer text-lg hover:scale-110 transition-transform">
-                        edit_square
-                      </span>
-                    </button>
-                  }
-                />
-                <button
-                  type="button"
-                  onClick={() => reviewMutation.mutate({ id: req.id, status: 'rejected' })}
-                  disabled={reviewMutation.isPending}
-                  title="Reject"
-                >
-                  <span className="material-symbols-outlined text-outline cursor-pointer text-lg hover:scale-110 transition-transform">
-                    cancel
-                  </span>
-                </button>
+                {canApprove ? (
+                  <button
+                    type="button"
+                    onClick={() => reviewMutation.mutate({ id: req.id, status: 'approved' })}
+                    disabled={reviewMutation.isPending}
+                    title="Approve"
+                  >
+                    <span className="material-symbols-outlined text-primary cursor-pointer text-lg hover:scale-110 transition-transform">
+                      check_circle
+                    </span>
+                  </button>
+                ) : null}
+                {canApprove ? (
+                  <DictFormDialog
+                    mode="edit"
+                    entry={editEntry}
+                    trigger={
+                      <button type="button" title="Edit">
+                        <span className="material-symbols-outlined text-secondary cursor-pointer text-lg hover:scale-110 transition-transform">
+                          edit_square
+                        </span>
+                      </button>
+                    }
+                  />
+                ) : null}
+                {canApprove ? (
+                  <button
+                    type="button"
+                    onClick={() => reviewMutation.mutate({ id: req.id, status: 'rejected' })}
+                    disabled={reviewMutation.isPending}
+                    title="Reject"
+                  >
+                    <span className="material-symbols-outlined text-outline cursor-pointer text-lg hover:scale-110 transition-transform">
+                      cancel
+                    </span>
+                  </button>
+                ) : null}
               </div>
             </div>
           )

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { DictFormDialog } from '@/features/dictionary/dict-form-dialog'
 import { api } from '@/lib/api'
+import { exportToCSV, todayStamp } from '@/lib/export'
 
 interface StagingRowData {
   readonly id: string
@@ -66,7 +67,22 @@ export function StagingTable({ rows, batchId }: StagingTableProps) {
           </p>
         </div>
         <div className="flex space-x-2">
-          <button className="text-[10px] font-headline border border-outline/30 px-3 py-1 hover:bg-surface-container-highest transition-colors">
+          <button
+            type="button"
+            onClick={() => {
+              const csvRows = rows.map((r) => ({
+                'Asset ID': r.assetId,
+                Type: r.type,
+                Location: r.location,
+                'Source Alias': r.sourceAlias,
+                Status: r.status,
+                'Corrected Value': r.correctedAlias ?? '',
+                'Match Confidence': r.matchPercent != null ? `${r.matchPercent}%` : '',
+              }))
+              exportToCSV(csvRows, `GIDC-Import-Log-${todayStamp()}`)
+            }}
+            className="text-[10px] font-headline border border-outline/30 px-3 py-1 hover:bg-surface-container-highest transition-colors"
+          >
             {t('exportLogs')}
           </button>
           <button

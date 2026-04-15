@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { exportToCSV, todayStamp } from '@/lib/export'
 import type { AnomalyDataPoint } from '@/types'
 
 interface AnomalyChartProps {
@@ -85,7 +86,21 @@ export function AnomalyChart({ data }: AnomalyChartProps) {
           <span className="text-[10px] text-[var(--color-outline)] uppercase">{t('baselineDrift')}</span>
           <span className="text-xs font-bold text-[var(--color-primary)]">{t('normal')}</span>
         </div>
-        <button className="w-full py-2 bg-[var(--color-surface-highest)] text-xs font-headline font-bold uppercase tracking-[0.15em] border-b-2 border-[var(--color-primary-container)] hover:bg-[var(--color-primary-container)] hover:text-[var(--color-on-primary-container)] transition-all">
+        <button
+          type="button"
+          onClick={() => {
+            const rows = data.map((d) => ({
+              Hour: new Date(d.timestamp).toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+              }),
+              Count: d.count,
+            }))
+            exportToCSV(rows, `GIDC-Anomaly-Analysis-${todayStamp()}`)
+          }}
+          className="w-full py-2 bg-[var(--color-surface-highest)] text-xs font-headline font-bold uppercase tracking-[0.15em] border-b-2 border-[var(--color-primary-container)] hover:bg-[var(--color-primary-container)] hover:text-[var(--color-on-primary-container)] transition-all"
+        >
           {t('exportAnalysis')}
         </button>
       </div>

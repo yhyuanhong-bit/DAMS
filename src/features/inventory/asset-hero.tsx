@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { ServerFormDialog } from './server-form-dialog'
 import { ServerDeleteDialog } from './server-delete-dialog'
-import type { Server } from '@/types'
+import { useAuthStore } from '@/stores/auth-store'
+import { hasPermission, isAdmin } from '@/lib/permissions'
+import { exportToExcelMultiSheet } from '@/lib/export'
+import type { Server, UserRole } from '@/types'
 
 interface AssetHeroProps {
   readonly server: Server
@@ -11,7 +14,11 @@ interface AssetHeroProps {
 
 export function AssetHero({ server }: AssetHeroProps) {
   const { t } = useTranslation('inventory')
-  const [exportNotice, setExportNotice] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
+  const user = useAuthStore((s) => s.user)
+  const role = (user?.role ?? 'guest_viewer') as UserRole
+  const canEditServers = hasPermission(role, 'canEditServers')
+  const canDelete = isAdmin(role)
 
   function getStatusLabel(status: Server['status']): string {
     switch (status) {
@@ -53,46 +60,90 @@ export function AssetHero({ server }: AssetHeroProps) {
       <div className="flex gap-3">
         <button
           type="button"
+          disabled={isExporting}
           onClick={() => {
-            setExportNotice(true)
-            setTimeout(() => setExportNotice(false), 3000)
+            setIsExporting(true)
+            try {
+              const basicInfo = [{
+                SN: server.sn,
+                'Asset Tag': server.assetTag ?? '',
+                Brand: server.brand,
+                Model: server.model,
+                Status: server.status,
+                'Data Center': server.dataCenter?.name ?? '',
+                'Sub Group': server.subGroup,
+                'Business Group': server.businessGroup,
+                'Business Division': server.businessDivision,
+              }]
+              const hardware = [{
+                'CPU Model': server.cpuModel ?? '',
+                'CPU Cores': server.cpuCores ?? '',
+                'CPU Threads': server.cpuThreads ?? '',
+                'CPU Clock (GHz)': server.cpuClockGhz ?? '',
+                'Memory Total (TB)': server.memoryTotalTb ?? '',
+                'Memory Type': server.memoryType ?? '',
+                'Memory Modules': server.memoryModules ?? '',
+                'Storage Total (TB)': server.storageTotalTb ?? '',
+                'Storage Type': server.storageType ?? '',
+                'RAID Config': server.storageRaidConfig ?? '',
+                'Network Interfaces': server.networkInterfaces.map((n) => `${n.name}:${n.ip}`).join(', '),
+              }]
+              const location = [{
+                'Data Center': server.dataCenter?.name ?? '',
+                Location: server.dataCenter?.location ?? '',
+                Country: server.dataCenter?.country ?? '',
+                Building: server.dataCenter?.building ?? '',
+                Floor: server.dataCenter?.floor ?? '',
+                Factory: server.dataCenter?.factory ?? '',
+              }]
+
+              exportToExcelMultiSheet(
+                [
+                  { name: 'Basic Info', data: basicInfo },
+                  { name: 'Hardware', data: hardware },
+                  { name: 'Location', data: location },
+                ],
+                `GIDC-Asset-${server.sn}-TechSheet`,
+              )
+            } finally {
+              setIsExporting(false)
+            }
           }}
-          className="bg-[var(--color-surface-highest)] hover:bg-[var(--color-on-surface)] hover:text-[var(--color-surface)] transition-all px-4 py-3 text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 border border-[var(--color-outline-variant)]/30"
+          className="bg-[var(--color-surface-highest)] hover:bg-[var(--color-on-surface)] hover:text-[var(--color-surface)] transition-all px-4 py-3 text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 border border-[var(--color-outline-variant)]/30 disabled:opacity-50"
         >
           <span className="material-symbols-outlined text-sm">print</span>
-          {t('exportTechnical')}
+          {isExporting ? 'Exporting...' : t('exportTechnical')}
         </button>
-        <ServerFormDialog
-          mode="edit"
-          server={{ ...server, status: 'standby' }}
-          trigger={
-            <button
-              type="button"
-              className="bg-[var(--color-surface-highest)] hover:bg-[var(--color-secondary)] hover:text-[var(--color-on-secondary)] transition-all px-4 py-3 text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 border border-[var(--color-outline-variant)]/30"
-            >
-              <span className="material-symbols-outlined text-sm">build</span>
-              {t('initiateMaintenance')}
-            </button>
-          }
-        />
-        <ServerDeleteDialog
-          server={server}
-          trigger={
-            <button
-              type="button"
-              className="bg-[var(--color-error-container)] text-[var(--color-on-error-container)] hover:bg-[var(--color-error)] hover:text-[var(--color-on-error)] transition-all px-4 py-3 text-[11px] font-bold uppercase tracking-widest flex items-center gap-2"
-            >
-              <span className="material-symbols-outlined text-sm">dangerous</span>
-              {t('markDecommission')}
-            </button>
-          }
-        />
+        {canEditServers ? (
+          <ServerFormDialog
+            mode="edit"
+            server={{ ...server, status: 'standby' }}
+            trigger={
+              <button
+                type="button"
+                className="bg-[var(--color-surface-highest)] hover:bg-[var(--color-secondary)] hover:text-[var(--color-on-secondary)] transition-all px-4 py-3 text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 border border-[var(--color-outline-variant)]/30"
+              >
+                <span className="material-symbols-outlined text-sm">build</span>
+                {t('initiateMaintenance')}
+              </button>
+            }
+          />
+        ) : null}
+        {canDelete ? (
+          <ServerDeleteDialog
+            server={server}
+            trigger={
+              <button
+                type="button"
+                className="bg-[var(--color-error-container)] text-[var(--color-on-error-container)] hover:bg-[var(--color-error)] hover:text-[var(--color-on-error)] transition-all px-4 py-3 text-[11px] font-bold uppercase tracking-widest flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-sm">dangerous</span>
+                {t('markDecommission')}
+              </button>
+            }
+          />
+        ) : null}
       </div>
-      {exportNotice && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[var(--color-surface-highest)] text-[var(--color-on-surface)] px-6 py-3 text-sm font-bold border border-[var(--color-outline-variant)]/30 shadow-lg">
-          Technical sheet export will be available in a future update.
-        </div>
-      )}
     </div>
   )
 }
