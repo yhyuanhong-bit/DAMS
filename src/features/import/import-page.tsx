@@ -41,17 +41,34 @@ export function ImportPage() {
   }, [])
 
   // Map staging rows to expected format for StagingTable
-  const formattedRows = stagingRows.map((row) => ({
-    id: row.id,
-    assetId: row.assetId,
-    type: row.type,
-    location: row.location,
-    sourceAlias: row.sourceAlias,
-    correctedAlias: row.correctedValue ?? undefined,
-    matchPercent: row.matchConfidence ? Math.round(row.matchConfidence * 100) : undefined,
-    status: row.status === 'auto_corrected' ? 'auto-corrected' as const : row.status === 'action_required' ? 'action-required' as const : 'ready' as const,
-    batchId: row.batchId,
-  }))
+  const formattedRows = stagingRows.map((row) => {
+    const rawRow = row as StagingRow & {
+      readonly existingServer?: Record<string, unknown> | null
+      readonly changedFields?: readonly string[]
+    }
+    return {
+      id: row.id,
+      assetId: row.assetId,
+      type: row.type,
+      location: row.location,
+      sourceAlias: row.sourceAlias,
+      correctedAlias: row.correctedValue ?? undefined,
+      matchPercent: row.matchConfidence ? Math.round(row.matchConfidence * 100) : undefined,
+      status: row.status === 'auto_corrected' ? 'auto-corrected' as const : row.status === 'action_required' ? 'action-required' as const : 'ready' as const,
+      batchId: row.batchId,
+      suggestedMatch: row.suggestedMatch ?? null,
+      existingServer: rawRow.existingServer ? {
+        sn: String(rawRow.existingServer.sn ?? ''),
+        brand: String(rawRow.existingServer.brand ?? ''),
+        model: String(rawRow.existingServer.model ?? ''),
+        status: String(rawRow.existingServer.status ?? ''),
+        mgmtIp: rawRow.existingServer.mgmtIp ? String(rawRow.existingServer.mgmtIp) : null,
+        subGroup: String(rawRow.existingServer.subGroup ?? ''),
+        businessGroup: String(rawRow.existingServer.businessGroup ?? ''),
+      } : null,
+      changedFields: rawRow.changedFields ?? [],
+    }
+  })
 
   // Build suggestions from action_required rows that have suggestedMatch
   const suggestions = stagingRows

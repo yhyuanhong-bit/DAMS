@@ -34,5 +34,8 @@
   "encryption": "加密",
   "protocolVersion": "协议版本",
   "loadingTelemetry": "加载遥测数据中...",
-  "loadingAssetData": "加载资产数据中..."
+  "loadingAssetData": "加载资产数据中...",
+  "searchPlaceholder": "搜索服务器、机房、组织、数据字典...",
+  "noSearchResults": "未找到结果",
+  "searchAllAssets": "输入以搜索所有资产"
 }

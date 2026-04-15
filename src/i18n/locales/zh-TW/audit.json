@@ -1,0 +1,21 @@
+{
+  "auditLog": "稽核紀錄",
+  "auditLogDescription": "所有系統操作的統一稽核軌跡。可篩選、搜尋及匯出以供合規審查。",
+  "exportCsv": "匯出 CSV",
+  "actionType": "操作類型",
+  "entityType": "實體類型",
+  "entityId": "實體 ID",
+  "actor": "操作者",
+  "detail": "詳情",
+  "timestamp": "時間戳記",
+  "metadata": "中繼資料",
+  "noMetadata": "無中繼資料",
+  "noAuditEntries": "無稽核紀錄",
+  "loading": "載入稽核紀錄中...",
+  "searchActor": "搜尋操作者...",
+  "dateFrom": "起始日期",
+  "dateTo": "結束日期",
+  "clearFilters": "清除",
+  "showingEntries": "顯示第 {{from}}-{{to}} 筆，共 {{total}} 筆",
+  "action": "操作"
+}

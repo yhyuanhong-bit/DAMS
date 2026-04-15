@@ -1,0 +1,21 @@
+{
+  "auditLog": "审计日志",
+  "auditLogDescription": "所有系统操作的统一审计轨迹。可筛选、搜索及导出以供合规审查。",
+  "exportCsv": "导出 CSV",
+  "actionType": "操作类型",
+  "entityType": "实体类型",
+  "entityId": "实体 ID",
+  "actor": "操作者",
+  "detail": "详情",
+  "timestamp": "时间戳",
+  "metadata": "元数据",
+  "noMetadata": "无元数据",
+  "noAuditEntries": "无审计记录",
+  "loading": "加载审计日志中...",
+  "searchActor": "搜索操作者...",
+  "dateFrom": "起始日期",
+  "dateTo": "结束日期",
+  "clearFilters": "清除",
+  "showingEntries": "显示第 {{from}}-{{to}} 条，共 {{total}} 条",
+  "action": "操作"
+}

@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { prisma } from '../db.js'
 import { authMiddleware, getUser } from '../middleware.js'
+import { requirePermission } from '../lib/rbac.js'
 import { sanitizeSN, fuzzyMatch, clearFuseCache } from '../lib/normalization.js'
 
 const importRoutes = new Hono()
@@ -20,7 +21,38 @@ importRoutes.get('/staging', async (c) => {
     orderBy: { createdAt: 'desc' },
   })
 
-  return c.json({ success: true, data: rows })
+  // Enrich rows with existing server data for upsert preview
+  const enrichedRows = await Promise.all(
+    rows.map(async (row) => {
+      const existingServer = await prisma.server.findUnique({
+        where: { sn: row.assetId.toUpperCase() },
+        select: {
+          sn: true,
+          brand: true,
+          model: true,
+          status: true,
+          mgmtIp: true,
+          subGroup: true,
+          businessGroup: true,
+        },
+      })
+
+      const changedFields: string[] = []
+      if (existingServer) {
+        const resolvedBrand = row.correctedValue ?? row.sourceAlias
+        if (existingServer.brand !== resolvedBrand) changedFields.push('brand')
+        if (row.location && row.location !== existingServer.sn) changedFields.push('location')
+      }
+
+      return {
+        ...row,
+        existingServer: existingServer ?? null,
+        changedFields,
+      }
+    }),
+  )
+
+  return c.json({ success: true, data: enrichedRows })
 })
 
 interface UploadRow {
@@ -36,7 +68,7 @@ interface UploadRow {
   readonly storage?: string
 }
 
-importRoutes.post('/upload', async (c) => {
+importRoutes.post('/upload', requirePermission('canImport'), async (c) => {
   const { userId } = getUser(c)
   const body = await c.req.json<{
     batchId?: string
@@ -57,17 +89,17 @@ importRoutes.post('/upload', async (c) => {
 
   const created = await Promise.all(
     body.rows.map(async (row) => {
-      // Step 1: Sanitize serial number (IP, memory, storage sanitized at commit time)
+      // Step 1: Sanitize serial number
       const sanitizedSN = sanitizeSN(row.assetId)
 
       // Step 2: Fuzzy match brand against Dictionary(category=Brand)
       const brandInput = row.brand ?? row.sourceAlias
       const brandMatch = fuzzyMatch(brandInput, 'Brand', dictEntries)
 
-      // Step 3: Fuzzy match org/dept against Dictionary(category=Dept)
+      // Step 3: Fuzzy match org/dept
       const orgMatch = row.org ? fuzzyMatch(row.org, 'Dept', dictEntries) : null
 
-      // Step 4: Fuzzy match location against Dictionary(category=Country)
+      // Step 4: Fuzzy match location
       const locationMatch = row.location ? fuzzyMatch(row.location, 'Country', dictEntries) : null
 
       // Step 5: Determine overall row status
@@ -108,7 +140,32 @@ importRoutes.post('/upload', async (c) => {
         matchConfidence = brandMatch.confidence
       }
 
-      // Step 6: Create StagingRow
+      // Step 6: Check if server with this SN already exists (for upsert preview)
+      const existingServer = await prisma.server.findUnique({
+        where: { sn: sanitizedSN.toUpperCase() },
+        select: {
+          sn: true,
+          brand: true,
+          model: true,
+          status: true,
+          mgmtIp: true,
+          subGroup: true,
+          businessGroup: true,
+        },
+      })
+
+      // Compute changed fields if existing
+      const changedFields: string[] = []
+      if (existingServer) {
+        const resolvedBrand = correctedValue ?? brandInput
+        if (existingServer.brand !== resolvedBrand) changedFields.push('brand')
+        if (row.model && existingServer.model !== row.model) changedFields.push('model')
+        if (row.ip && existingServer.mgmtIp !== row.ip) changedFields.push('mgmtIp')
+        const resolvedLocation = locationMatch?.standardVal ?? row.location
+        if (resolvedLocation && resolvedLocation !== existingServer.sn) changedFields.push('location')
+      }
+
+      // Step 7: Create StagingRow
       const stagingRow = await prisma.stagingRow.create({
         data: {
           batchId,
@@ -125,7 +182,14 @@ importRoutes.post('/upload', async (c) => {
         },
       })
 
-      // Step 7: Auto-create AliasRequest for medium-confidence matches (0.60 - 0.85)
+      // Attach upsert metadata (non-persisted, returned in response only)
+      const enrichedRow = {
+        ...stagingRow,
+        existingServer: existingServer ?? null,
+        changedFields,
+      }
+
+      // Step 8: Auto-create AliasRequest for medium-confidence matches
       for (const match of matches) {
         if (match.status === 'action_required' && match.confidence >= 0.60 && match.standardVal) {
           await prisma.aliasRequest.create({
@@ -141,16 +205,23 @@ importRoutes.post('/upload', async (c) => {
         }
       }
 
-      return stagingRow
+      return enrichedRow
     }),
   )
 
   await prisma.auditLog.create({
     data: {
       action: 'import',
-      entity: 'server',
+      entity: 'staging',
       actor: userId,
       detail: `Upload batch ${batchId}: ${created.length} rows staged`,
+      metadata: {
+        batchId,
+        totalRows: created.length,
+        ready: created.filter((r) => r.status === 'ready').length,
+        autoCorrected: created.filter((r) => r.status === 'auto_corrected').length,
+        actionRequired: created.filter((r) => r.status === 'action_required').length,
+      },
     },
   })
 
@@ -187,7 +258,7 @@ importRoutes.put('/staging/:id', async (c) => {
   return c.json({ success: true, data: row })
 })
 
-importRoutes.post('/commit', async (c) => {
+importRoutes.post('/commit', requirePermission('canImport'), async (c) => {
   const { userId } = getUser(c)
   const body = await c.req.json<{ batchId?: string }>()
 
@@ -216,7 +287,6 @@ importRoutes.post('/commit', async (c) => {
       const sn = row.assetId.toUpperCase()
       const brand = row.correctedValue ?? row.sourceAlias
 
-      // Step 1: Upsert Server record by SN
       await prisma.server.upsert({
         where: { sn },
         create: {
@@ -246,7 +316,6 @@ importRoutes.post('/commit', async (c) => {
         },
       })
 
-      // Step 2: Create LifecycleEvent
       await prisma.lifecycleEvent.create({
         data: {
           serverId: sn,
@@ -258,7 +327,6 @@ importRoutes.post('/commit', async (c) => {
         },
       })
 
-      // Step 3: Mark staging row as committed
       await prisma.stagingRow.update({
         where: { id: row.id },
         data: { committed: true },
@@ -271,7 +339,6 @@ importRoutes.post('/commit', async (c) => {
     }
   }
 
-  // Count skipped (action_required rows)
   const actionRequiredRows = await prisma.stagingRow.count({
     where: {
       batchId: body.batchId,
@@ -281,13 +348,13 @@ importRoutes.post('/commit', async (c) => {
   })
   skipped = actionRequiredRows
 
-  // Step 4: Audit log
   await prisma.auditLog.create({
     data: {
-      action: 'import',
-      entity: 'server',
+      action: 'commit',
+      entity: 'staging',
       actor: userId,
       detail: `Committed batch ${body.batchId}: ${committed} committed, ${skipped} skipped, ${errors.length} errors`,
+      metadata: { batchId: body.batchId, committed, skipped, errors: errors.length },
     },
   })
 

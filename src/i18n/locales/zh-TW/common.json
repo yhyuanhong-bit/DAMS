@@ -34,5 +34,8 @@
   "encryption": "加密",
   "protocolVersion": "協定版本",
   "loadingTelemetry": "載入遙測資料中...",
-  "loadingAssetData": "載入資產資料中..."
+  "loadingAssetData": "載入資產資料中...",
+  "searchPlaceholder": "搜尋伺服器、機房、組織、資料字典...",
+  "noSearchResults": "找不到結果",
+  "searchAllAssets": "輸入以搜尋所有資產"
 }

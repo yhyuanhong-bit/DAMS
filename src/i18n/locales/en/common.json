@@ -34,5 +34,8 @@
   "encryption": "Encryption",
   "protocolVersion": "Protocol Version",
   "loadingTelemetry": "Loading telemetry...",
-  "loadingAssetData": "Loading asset data..."
+  "loadingAssetData": "Loading asset data...",
+  "searchPlaceholder": "Search servers, data centers, orgs, dictionary...",
+  "noSearchResults": "No results found",
+  "searchAllAssets": "Type to search across all assets"
 }

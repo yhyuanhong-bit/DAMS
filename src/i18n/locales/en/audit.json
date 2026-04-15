@@ -1,0 +1,21 @@
+{
+  "auditLog": "Audit Log",
+  "auditLogDescription": "Unified audit trail of all system actions. Filter, search, and export for compliance review.",
+  "exportCsv": "Export CSV",
+  "actionType": "Action",
+  "entityType": "Entity",
+  "entityId": "Entity ID",
+  "actor": "Actor",
+  "detail": "Detail",
+  "timestamp": "Timestamp",
+  "metadata": "Metadata",
+  "noMetadata": "No metadata available",
+  "noAuditEntries": "No audit entries found",
+  "loading": "Loading audit log...",
+  "searchActor": "Search actor...",
+  "dateFrom": "From",
+  "dateTo": "To",
+  "clearFilters": "Clear",
+  "showingEntries": "Showing {{from}}-{{to}} of {{total}} entries",
+  "action": "Action"
+}

@@ -2,11 +2,15 @@ import { Link, useMatchRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { useUiStore } from '@/stores/ui-store'
+import { useAuthStore } from '@/stores/auth-store'
+import { hasPermission, isReadOnly } from '@/lib/permissions'
+import type { UserRole } from '@/types'
 
 interface NavItem {
   readonly label: string
   readonly icon: string
   readonly to: string
+  readonly requiredPermission?: string
 }
 
 interface NavGroup {
@@ -34,14 +38,28 @@ function useNavGroups(): readonly NavGroup[] {
       items: [
         { label: t('organizations'), icon: 'account_tree', to: '/organizations' },
         { label: t('dictionary'), icon: 'book', to: '/dictionary' },
-        { label: t('importData'), icon: 'upload_file', to: '/import' },
+        { label: t('importData'), icon: 'upload_file', to: '/import', requiredPermission: 'canImport' },
+        { label: t('auditLog'), icon: 'history', to: '/audit', requiredPermission: 'canViewAuditLog' },
       ],
     },
     {
       title: t('admin'),
-      items: [{ label: t('settings'), icon: 'settings', to: '/settings' }],
+      items: [{ label: t('settings'), icon: 'settings', to: '/settings', requiredPermission: 'canEditRbac' }],
     },
   ]
+}
+
+function filterNavGroups(groups: readonly NavGroup[], role: UserRole): readonly NavGroup[] {
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (!item.requiredPermission) return true
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        return hasPermission(role, item.requiredPermission as any)
+      }),
+    }))
+    .filter((group) => group.items.length > 0)
 }
 
 function NavLink({ item, collapsed }: { readonly item: NavItem; readonly collapsed: boolean }) {
@@ -71,7 +89,12 @@ function NavLink({ item, collapsed }: { readonly item: NavItem; readonly collaps
 
 export function Sidebar() {
   const collapsed = useUiStore((s) => s.sidebarCollapsed)
-  const groups = useNavGroups()
+  const user = useAuthStore((s) => s.user)
+  const allGroups = useNavGroups()
+
+  const role = (user?.role ?? 'guest_viewer') as UserRole
+  const groups = filterNavGroups(allGroups, role)
+  const readOnly = isReadOnly(role)
 
   return (
     <aside
@@ -108,6 +131,15 @@ export function Sidebar() {
           </div>
         ))}
       </nav>
+
+      {readOnly && !collapsed ? (
+        <div className="mx-3 mb-2 flex items-center gap-2 rounded-sm bg-[var(--color-secondary-container)]/20 px-3 py-2">
+          <span className="material-symbols-outlined text-[16px] text-[var(--color-secondary)]">visibility</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-secondary)]">
+            Read Only
+          </span>
+        </div>
+      ) : null}
 
       <div className="border-t border-[var(--color-outline-variant)]/10 p-2">
         <button

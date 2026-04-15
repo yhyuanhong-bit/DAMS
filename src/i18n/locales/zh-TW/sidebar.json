@@ -8,6 +8,7 @@
   "organizations": "組織架構",
   "dictionary": "資料字典",
   "importData": "資料匯入",
+  "auditLog": "稽核紀錄",
   "admin": "系統管理",
   "settings": "系統設定"
 }

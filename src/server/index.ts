@@ -9,6 +9,8 @@ import organizationRoutes from './routes/organizations.js'
 import dictionaryRoutes from './routes/dictionary.js'
 import importRoutes from './routes/import.js'
 import settingsRoutes from './routes/settings.js'
+import searchRoutes from './routes/search.js'
+import auditRoutes from './routes/audit.js'
 
 export function createApp(): Hono {
   const app = new Hono()
@@ -24,6 +26,8 @@ export function createApp(): Hono {
   app.route('/api/dictionary', dictionaryRoutes)
   app.route('/api/import', importRoutes)
   app.route('/api/settings', settingsRoutes)
+  app.route('/api/search', searchRoutes)
+  app.route('/api/audit-log', auditRoutes)
 
   app.get('/api/health', (c) => {
     return c.json({ success: true, data: { status: 'ok', timestamp: new Date().toISOString() } })

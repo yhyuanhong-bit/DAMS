@@ -11,6 +11,7 @@ import enOrganizations from './locales/en/organizations.json'
 import enDictionary from './locales/en/dictionary.json'
 import enImport from './locales/en/import.json'
 import enSettings from './locales/en/settings.json'
+import enAudit from './locales/en/audit.json'
 
 import zhTWCommon from './locales/zh-TW/common.json'
 import zhTWSidebar from './locales/zh-TW/sidebar.json'
@@ -22,6 +23,7 @@ import zhTWOrganizations from './locales/zh-TW/organizations.json'
 import zhTWDictionary from './locales/zh-TW/dictionary.json'
 import zhTWImport from './locales/zh-TW/import.json'
 import zhTWSettings from './locales/zh-TW/settings.json'
+import zhTWAudit from './locales/zh-TW/audit.json'
 
 import zhCNCommon from './locales/zh-CN/common.json'
 import zhCNSidebar from './locales/zh-CN/sidebar.json'
@@ -33,6 +35,7 @@ import zhCNOrganizations from './locales/zh-CN/organizations.json'
 import zhCNDictionary from './locales/zh-CN/dictionary.json'
 import zhCNImport from './locales/zh-CN/import.json'
 import zhCNSettings from './locales/zh-CN/settings.json'
+import zhCNAudit from './locales/zh-CN/audit.json'
 
 const resources = {
   en: {
@@ -46,6 +49,7 @@ const resources = {
     dictionary: enDictionary,
     import: enImport,
     settings: enSettings,
+    audit: enAudit,
   },
   'zh-TW': {
     common: zhTWCommon,
@@ -58,6 +62,7 @@ const resources = {
     dictionary: zhTWDictionary,
     import: zhTWImport,
     settings: zhTWSettings,
+    audit: zhTWAudit,
   },
   'zh-CN': {
     common: zhCNCommon,
@@ -70,6 +75,7 @@ const resources = {
     dictionary: zhCNDictionary,
     import: zhCNImport,
     settings: zhCNSettings,
+    audit: zhCNAudit,
   },
 } as const
 
@@ -89,6 +95,7 @@ i18n.use(initReactI18next).init({
     'dictionary',
     'import',
     'settings',
+    'audit',
   ],
   interpolation: {
     escapeValue: false,

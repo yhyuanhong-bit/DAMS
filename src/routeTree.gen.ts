@@ -17,6 +17,7 @@ import { Route as AppOrganizationsRouteImport } from './routes/_app/organization
 import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppDictionaryRouteImport } from './routes/_app/dictionary'
 import { Route as AppDataCentersRouteImport } from './routes/_app/data-centers'
+import { Route as AppAuditRouteImport } from './routes/_app/audit'
 import { Route as AppInventoryIndexRouteImport } from './routes/_app/inventory/index'
 import { Route as AppInventoryAssetIdRouteImport } from './routes/_app/inventory/$assetId'
 
@@ -59,6 +60,11 @@ const AppDataCentersRoute = AppDataCentersRouteImport.update({
   path: '/data-centers',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAuditRoute = AppAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInventoryIndexRoute = AppInventoryIndexRouteImport.update({
   id: '/inventory/',
   path: '/inventory/',
@@ -73,6 +79,7 @@ const AppInventoryAssetIdRoute = AppInventoryAssetIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/audit': typeof AppAuditRoute
   '/data-centers': typeof AppDataCentersRoute
   '/dictionary': typeof AppDictionaryRoute
   '/import': typeof AppImportRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/audit': typeof AppAuditRoute
   '/data-centers': typeof AppDataCentersRoute
   '/dictionary': typeof AppDictionaryRoute
   '/import': typeof AppImportRoute
@@ -96,6 +104,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/audit': typeof AppAuditRoute
   '/_app/data-centers': typeof AppDataCentersRoute
   '/_app/dictionary': typeof AppDictionaryRoute
   '/_app/import': typeof AppImportRoute
@@ -110,6 +119,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/audit'
     | '/data-centers'
     | '/dictionary'
     | '/import'
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/audit'
     | '/data-centers'
     | '/dictionary'
     | '/import'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/login'
+    | '/_app/audit'
     | '/_app/data-centers'
     | '/_app/dictionary'
     | '/_app/import'
@@ -205,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDataCentersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/audit': {
+      id: '/_app/audit'
+      path: '/audit'
+      fullPath: '/audit'
+      preLoaderRoute: typeof AppAuditRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/inventory/': {
       id: '/_app/inventory/'
       path: '/inventory'
@@ -223,6 +242,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAuditRoute: typeof AppAuditRoute
   AppDataCentersRoute: typeof AppDataCentersRoute
   AppDictionaryRoute: typeof AppDictionaryRoute
   AppImportRoute: typeof AppImportRoute
@@ -234,6 +254,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAuditRoute: AppAuditRoute,
   AppDataCentersRoute: AppDataCentersRoute,
   AppDictionaryRoute: AppDictionaryRoute,
   AppImportRoute: AppImportRoute,
