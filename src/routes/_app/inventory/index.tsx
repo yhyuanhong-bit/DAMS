@@ -1,18 +1,19 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { InventoryPage } from '@/features/inventory/inventory-page'
+
+interface InventorySearchParams {
+  page?: number
+  status?: string
+  org?: string
+  dc?: string
+}
 
 export const Route = createFileRoute('/_app/inventory/')({
+  validateSearch: (search: Record<string, unknown>): InventorySearchParams => ({
+    page: Number(search.page) || undefined,
+    status: (search.status as string) || undefined,
+    org: (search.org as string) || undefined,
+    dc: (search.dc as string) || undefined,
+  }),
   component: InventoryPage,
 })
-
-function InventoryPage() {
-  return (
-    <div className="p-6">
-      <h1 className="font-headline text-xl font-semibold text-[var(--color-primary)]">
-        伺服器清單
-      </h1>
-      <div className="mt-8 flex items-center justify-center h-64 bg-[var(--color-surface-low)] border border-[var(--color-outline-variant)]/10">
-        <span className="text-sm text-[var(--color-outline)]">Inventory Table — Placeholder</span>
-      </div>
-    </div>
-  )
-}

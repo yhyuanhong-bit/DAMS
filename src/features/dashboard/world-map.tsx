@@ -1,0 +1,139 @@
+import { useState } from 'react'
+
+interface RegionMarker {
+  readonly name: string
+  readonly status: 'online' | 'maintenance'
+  readonly x: string
+  readonly y: string
+}
+
+const REGIONS: readonly RegionMarker[] = [
+  { name: 'NA_EAST_01', status: 'online', x: '25%', y: '35%' },
+  { name: 'EU_WEST_04', status: 'online', x: '48%', y: '30%' },
+  { name: 'APAC_SOUTH_02', status: 'maintenance', x: '75%', y: '55%' },
+]
+
+export function WorldMap() {
+  const [viewMode, setViewMode] = useState<'satellite' | 'vector'>('vector')
+
+  return (
+    <div className="lg:col-span-2 bg-[var(--color-surface-low)] min-h-[500px] flex flex-col overflow-hidden group">
+      <div className="p-6 flex justify-between items-center border-b border-[var(--color-outline-variant)]/10">
+        <div>
+          <h3 className="text-sm font-headline font-bold text-[var(--color-on-surface)] uppercase tracking-wider">
+            Global Asset Distribution Map
+          </h3>
+          <p className="text-[10px] text-[var(--color-outline)] uppercase tracking-widest">
+            Real-time Node Telemetry
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setViewMode('satellite')}
+            className={`px-3 py-1 text-[10px] font-bold uppercase tracking-tighter transition-colors ${
+              viewMode === 'satellite'
+                ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]'
+                : 'bg-[var(--color-surface-highest)] hover:bg-[var(--color-primary)] hover:text-[var(--color-on-primary)]'
+            }`}
+          >
+            Satellite
+          </button>
+          <button
+            onClick={() => setViewMode('vector')}
+            className={`px-3 py-1 text-[10px] font-bold uppercase tracking-tighter transition-colors ${
+              viewMode === 'vector'
+                ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]'
+                : 'bg-[var(--color-surface-highest)] hover:bg-[var(--color-primary)] hover:text-[var(--color-on-primary)]'
+            }`}
+          >
+            Vector
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 relative bg-[var(--color-surface-lowest)] opacity-80 group-hover:opacity-100 transition-all duration-700">
+        {/* SVG world map */}
+        <svg
+          viewBox="0 0 800 400"
+          className="w-full h-full"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          {/* Grid lines */}
+          {Array.from({ length: 9 }, (_, i) => (
+            <line
+              key={`h-${i}`}
+              x1="0"
+              y1={(i + 1) * 40}
+              x2="800"
+              y2={(i + 1) * 40}
+              stroke="var(--color-outline-variant)"
+              strokeOpacity="0.1"
+            />
+          ))}
+          {Array.from({ length: 19 }, (_, i) => (
+            <line
+              key={`v-${i}`}
+              x1={(i + 1) * 40}
+              y1="0"
+              x2={(i + 1) * 40}
+              y2="400"
+              stroke="var(--color-outline-variant)"
+              strokeOpacity="0.1"
+            />
+          ))}
+          {/* Simplified continent shapes */}
+          <ellipse cx="200" cy="160" rx="80" ry="60" fill="var(--color-surface-highest)" opacity="0.4" />
+          <ellipse cx="400" cy="140" rx="60" ry="50" fill="var(--color-surface-highest)" opacity="0.4" />
+          <ellipse cx="420" cy="240" rx="30" ry="50" fill="var(--color-surface-highest)" opacity="0.4" />
+          <ellipse cx="600" cy="170" rx="90" ry="55" fill="var(--color-surface-highest)" opacity="0.4" />
+          <ellipse cx="650" cy="300" rx="40" ry="25" fill="var(--color-surface-highest)" opacity="0.4" />
+        </svg>
+
+        {/* Region pulse markers */}
+        {REGIONS.map((region) => (
+          <div
+            key={region.name}
+            className="absolute"
+            style={{ left: region.x, top: region.y, transform: 'translate(-50%, -50%)' }}
+          >
+            <div
+              className={`w-3 h-3 rounded-full animate-titan-pulse ${
+                region.status === 'online'
+                  ? 'bg-[var(--color-primary)]'
+                  : 'bg-[var(--color-secondary)]'
+              }`}
+            />
+          </div>
+        ))}
+
+        {/* Legend overlay */}
+        <div className="absolute top-4 left-4 bg-[var(--color-surface)]/80 p-3 backdrop-blur-sm border-l-2 border-[var(--color-primary)]">
+          <p className="text-[9px] font-headline text-[var(--color-primary)] uppercase mb-1">Active Regions</p>
+          <div className="space-y-1">
+            {REGIONS.map((region) => (
+              <div key={region.name} className="flex items-center gap-2">
+                <div
+                  className={`w-1.5 h-1.5 rounded-full animate-titan-pulse ${
+                    region.status === 'online'
+                      ? 'bg-[var(--color-primary)]'
+                      : 'bg-[var(--color-secondary)]'
+                  }`}
+                />
+                <span
+                  className={`text-[10px] ${
+                    region.status === 'online'
+                      ? 'text-[var(--color-on-surface)]'
+                      : 'text-[var(--color-secondary)]'
+                  }`}
+                >
+                  {region.name} ({region.status === 'online' ? 'ONLINE' : 'MAINT'})
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
