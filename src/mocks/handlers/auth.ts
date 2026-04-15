@@ -5,10 +5,10 @@ const mockUser: User = {
   id: 'usr-001',
   username: 'admin',
   displayName: '系統管理員',
-  email: 'admin@gidc.example.com',
-  role: 'admin',
-  orgId: 'org-001',
-  lastLogin: '2026-04-15T08:30:00Z',
+  role: 'central_admin',
+  orgCode: 'HQ',
+  orgName: '台灣總部',
+  clearanceLevel: 5,
 }
 
 export const authHandlers = [
