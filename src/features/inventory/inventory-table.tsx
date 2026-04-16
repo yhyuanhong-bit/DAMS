@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { ServerFormDialog } from './server-form-dialog'
@@ -50,6 +50,7 @@ function isStale(updatedAt: string): boolean {
 export function InventoryTable({ servers, sort, order, onSortChange, selectedSNs, onToggleSelect, onToggleSelectAll }: InventoryTableProps) {
   const { t } = useTranslation('inventory')
   const { t: tCommon } = useTranslation('common')
+  const navigate = useNavigate()
 
   const allOnPageSelected = servers.length > 0 && servers.every((s) => selectedSNs.has(s.sn))
   const someOnPageSelected = servers.some((s) => selectedSNs.has(s.sn))
@@ -140,6 +141,7 @@ export function InventoryTable({ servers, sort, order, onSortChange, selectedSNs
                   <tr
                     key={server.sn}
                     className={`hover:bg-[var(--color-surface-highest)] transition-colors group cursor-pointer ${isSelected ? 'border-l-2 border-l-[var(--color-primary)]' : ''}`}
+                    onClick={() => navigate({ to: '/inventory/$assetId', params: { assetId: server.sn } })}
                   >
                     <td className={`px-3 py-4 w-10 ${isSelected ? 'border-l-2 border-l-[var(--color-primary)]' : ''}`}>
                       <button
@@ -194,7 +196,7 @@ export function InventoryTable({ servers, sort, order, onSortChange, selectedSNs
                     <td className="px-4 py-4 text-xs font-mono text-[var(--color-on-surface)]">
                       {server.mgmtIp ?? '-'}
                     </td>
-                    <td className="px-4 py-4 text-xs font-mono">
+                    <td className="px-4 py-4 text-xs font-mono" onClick={(e) => e.stopPropagation()}>
                       {server.dataCenter ? (
                         <Link
                           to="/data-centers"
@@ -206,7 +208,7 @@ export function InventoryTable({ servers, sort, order, onSortChange, selectedSNs
                         <span className="text-[var(--color-outline)]">-</span>
                       )}
                     </td>
-                    <td className="px-4 py-4 text-xs font-mono">
+                    <td className="px-4 py-4 text-xs font-mono" onClick={(e) => e.stopPropagation()}>
                       {server.businessGroup ? (
                         <Link
                           to="/organizations"
@@ -223,7 +225,7 @@ export function InventoryTable({ servers, sort, order, onSortChange, selectedSNs
                         {getStatusLabel(server.status)}
                       </Badge>
                     </td>
-                    <td className="px-4 py-4 text-right">
+                    <td className="px-4 py-4 text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                         <ServerFormDialog
                           mode="edit"
