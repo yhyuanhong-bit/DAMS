@@ -42,5 +42,12 @@
   "levelGroup": "集團",
   "levelSubGroup": "次集團",
   "levelBG": "事業群",
-  "levelBU": "事業處"
+  "levelBU": "事業處",
+  "orgName": "組織名稱",
+  "orgNamePlaceholder": "例：雲端基礎設施處",
+  "orgCode": "代碼",
+  "orgCodePlaceholder": "例：CID",
+  "orgLevel": "層級",
+  "parentOrganization": "上級組織",
+  "noParent": "無（最頂層）"
 }

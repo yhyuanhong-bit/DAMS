@@ -42,5 +42,12 @@
   "levelGroup": "集团",
   "levelSubGroup": "子集团",
   "levelBG": "事业群",
-  "levelBU": "业务单元"
+  "levelBU": "业务单元",
+  "orgName": "组织名称",
+  "orgNamePlaceholder": "例：云基础设施部",
+  "orgCode": "代码",
+  "orgCodePlaceholder": "例：CID",
+  "orgLevel": "层级",
+  "parentOrganization": "上级组织",
+  "noParent": "无（最顶层）"
 }

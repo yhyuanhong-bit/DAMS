@@ -97,6 +97,7 @@ interface OrgFormDialogProps {
 
 export function OrgFormDialog({ mode, org, trigger, onSuccess }: OrgFormDialogProps) {
   const { t } = useTranslation('organizations')
+  const { t: tCommon } = useTranslation('common')
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<OrgFormState>(INITIAL_FORM)
   const [errors, setErrors] = useState<OrgFormErrors>({})
@@ -191,25 +192,25 @@ export function OrgFormDialog({ mode, org, trigger, onSuccess }: OrgFormDialogPr
           <DialogBody>
             <div className="space-y-5">
               <Input
-                label="Organization Name"
+                label={t('orgName')}
                 value={form.name}
                 onChange={(e) => updateField('name', e.target.value)}
-                placeholder="e.g. Cloud Infrastructure Division"
+                placeholder={t('orgNamePlaceholder')}
                 error={errors.name}
                 className="bg-[var(--color-surface-lowest)]"
               />
 
               <Input
-                label="Code"
+                label={t('orgCode')}
                 value={form.code}
                 onChange={(e) => updateField('code', e.target.value.toUpperCase())}
-                placeholder="e.g. CID"
+                placeholder={t('orgCodePlaceholder')}
                 error={errors.code}
                 className="bg-[var(--color-surface-lowest)] font-mono"
               />
 
               <Select
-                label="Level"
+                label={t('orgLevel')}
                 value={form.level}
                 onChange={(e) => updateField('level', e.target.value)}
                 options={[...orgLevelOptions]}
@@ -217,11 +218,11 @@ export function OrgFormDialog({ mode, org, trigger, onSuccess }: OrgFormDialogPr
               />
 
               <Select
-                label="Parent Organization"
+                label={t('parentOrganization')}
                 value={form.parentId}
                 onChange={(e) => updateField('parentId', e.target.value)}
                 options={[...parentOptions]}
-                placeholder="None (top-level)"
+                placeholder={t('noParent')}
               />
 
               {apiError ? (
@@ -235,7 +236,7 @@ export function OrgFormDialog({ mode, org, trigger, onSuccess }: OrgFormDialogPr
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="secondary" size="sm">
-                Cancel
+                {tCommon('cancel')}
               </Button>
             </DialogClose>
             <Button

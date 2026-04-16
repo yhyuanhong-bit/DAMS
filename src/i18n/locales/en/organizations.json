@@ -42,5 +42,12 @@
   "levelGroup": "Group",
   "levelSubGroup": "Sub Group",
   "levelBG": "Business Group (BG)",
-  "levelBU": "Business Unit (BU)"
+  "levelBU": "Business Unit (BU)",
+  "orgName": "Organization Name",
+  "orgNamePlaceholder": "e.g. Cloud Infrastructure Division",
+  "orgCode": "Code",
+  "orgCodePlaceholder": "e.g. CID",
+  "orgLevel": "Level",
+  "parentOrganization": "Parent Organization",
+  "noParent": "None (top-level)"
 }
