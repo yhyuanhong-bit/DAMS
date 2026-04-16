@@ -36,5 +36,14 @@
   "categoryBrand": "品牌",
   "categoryDepartment": "部門",
   "categoryStatus": "狀態",
-  "categoryUnit": "單位"
+  "categoryUnit": "單位",
+  "categoryLabel": "類別",
+  "selectCategory": "選擇類別...",
+  "standardValueLabel": "標準值",
+  "standardValuePlaceholder": "例：Dell Technologies",
+  "aliasValuesLabel": "別名",
+  "aliasValuesPlaceholder": "Dell, DELL, dell inc（以逗號分隔）",
+  "aliasValuesHint": "多個別名請以逗號分隔",
+  "autoMapLabel": "自動映射",
+  "autoMapDescription": "自動將匹配的別名映射至此標準值"
 }

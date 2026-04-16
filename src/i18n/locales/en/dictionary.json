@@ -36,5 +36,14 @@
   "categoryBrand": "Brand",
   "categoryDepartment": "Department",
   "categoryStatus": "Status",
-  "categoryUnit": "Unit"
+  "categoryUnit": "Unit",
+  "categoryLabel": "Category",
+  "selectCategory": "Select category...",
+  "standardValueLabel": "Standard Value",
+  "standardValuePlaceholder": "e.g. Dell Technologies",
+  "aliasValuesLabel": "Alias Values",
+  "aliasValuesPlaceholder": "Dell, DELL, dell inc (comma-separated)",
+  "aliasValuesHint": "Separate multiple aliases with commas",
+  "autoMapLabel": "Auto-Map",
+  "autoMapDescription": "Automatically map incoming aliases to this standard value"
 }

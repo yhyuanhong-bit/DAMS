@@ -36,5 +36,14 @@
   "categoryBrand": "品牌",
   "categoryDepartment": "部门",
   "categoryStatus": "状态",
-  "categoryUnit": "单位"
+  "categoryUnit": "单位",
+  "categoryLabel": "类别",
+  "selectCategory": "选择类别...",
+  "standardValueLabel": "标准值",
+  "standardValuePlaceholder": "例：Dell Technologies",
+  "aliasValuesLabel": "别名",
+  "aliasValuesPlaceholder": "Dell, DELL, dell inc（以逗号分隔）",
+  "aliasValuesHint": "多个别名请以逗号分隔",
+  "autoMapLabel": "自动映射",
+  "autoMapDescription": "自动将匹配的别名映射至此标准值"
 }

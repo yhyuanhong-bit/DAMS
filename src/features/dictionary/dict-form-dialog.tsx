@@ -80,6 +80,7 @@ interface DictFormDialogProps {
 
 export function DictFormDialog({ mode, entry, trigger, onSuccess }: DictFormDialogProps) {
   const { t } = useTranslation('dictionary')
+  const { t: tCommon } = useTranslation('common')
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<DictFormState>(INITIAL_FORM)
   const [errors, setErrors] = useState<DictFormErrors>({})
@@ -166,36 +167,36 @@ export function DictFormDialog({ mode, entry, trigger, onSuccess }: DictFormDial
           <DialogBody>
             <div className="space-y-5">
               <Select
-                label="Category"
+                label={t('categoryLabel')}
                 value={form.category}
                 onChange={(e) => updateField('category', e.target.value)}
                 options={[...categoryOptions]}
-                placeholder="Select category..."
+                placeholder={t('selectCategory')}
                 error={errors.category}
               />
 
               <Input
-                label="Standard Value"
+                label={t('standardValueLabel')}
                 value={form.standardVal}
                 onChange={(e) => updateField('standardVal', e.target.value)}
-                placeholder="e.g. Dell Technologies"
+                placeholder={t('standardValuePlaceholder')}
                 error={errors.standardVal}
                 className="bg-[var(--color-surface-lowest)]"
               />
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-[10px] font-bold text-[var(--color-primary)] uppercase tracking-widest pl-1">
-                  Alias Values
+                  {t('aliasValuesLabel')}
                 </label>
                 <input
                   type="text"
                   value={form.aliasText}
                   onChange={(e) => updateField('aliasText', e.target.value)}
-                  placeholder="Dell, DELL, dell inc (comma-separated)"
+                  placeholder={t('aliasValuesPlaceholder')}
                   className="w-full bg-[var(--color-surface-lowest)] border-b border-[var(--color-outline-variant)] px-3 py-2 text-sm text-[var(--color-on-surface)] placeholder:text-[var(--color-outline)] focus:border-[var(--color-primary-fixed)] focus:outline-none transition-colors"
                 />
                 <span className="text-[10px] text-[var(--color-outline)]">
-                  Separate multiple aliases with commas
+                  {t('aliasValuesHint')}
                 </span>
               </div>
 
@@ -203,10 +204,10 @@ export function DictFormDialog({ mode, entry, trigger, onSuccess }: DictFormDial
               <div className="flex items-center justify-between py-2">
                 <div>
                   <label className="text-[10px] font-bold text-[var(--color-primary)] uppercase tracking-widest">
-                    Auto-Map
+                    {t('autoMapLabel')}
                   </label>
                   <p className="text-[10px] text-[var(--color-outline)] mt-0.5">
-                    Automatically map incoming aliases to this standard value
+                    {t('autoMapDescription')}
                   </p>
                 </div>
                 <button
@@ -241,7 +242,7 @@ export function DictFormDialog({ mode, entry, trigger, onSuccess }: DictFormDial
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="secondary" size="sm">
-                Cancel
+                {tCommon('cancel')}
               </Button>
             </DialogClose>
             <Button
