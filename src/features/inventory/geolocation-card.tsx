@@ -9,8 +9,8 @@ interface GeolocationCardProps {
 export function GeolocationCard({ server }: GeolocationCardProps) {
   const { t } = useTranslation('inventory')
 
-  const dcName = server.dataCenter?.name ?? 'Unknown'
-  const dcLocation = server.dataCenter?.location ?? 'Unknown'
+  const dcName = server.dataCenter?.name ?? t('unknown')
+  const dcLocation = server.dataCenter?.location ?? t('unknown')
   const dcBuilding = server.dataCenter?.building ?? ''
   const dcFloor = server.dataCenter?.floor ?? ''
 

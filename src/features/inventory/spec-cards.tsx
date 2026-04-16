@@ -21,7 +21,7 @@ export function SpecCards({ server }: SpecCardsProps) {
   const specs = [
     {
       category: t('hardwareProfileCpu'),
-      title: server.cpuModel ?? 'Unknown CPU',
+      title: server.cpuModel ?? t('unknownCpu'),
       detail: `${server.cpuCores ?? 0} Cores / ${server.cpuThreads ?? 0} Threads @ ${server.cpuClockGhz ?? 0} GHz`,
       utilization: cpuUtil,
       utilizationLabel: t('currentUtilization', { percent: cpuUtil }),
@@ -37,7 +37,7 @@ export function SpecCards({ server }: SpecCardsProps) {
     },
     {
       category: t('hardwareProfileStorage'),
-      title: `${storageTb} TB ${server.storageType ?? 'Unknown'}`,
+      title: `${storageTb} TB ${server.storageType ?? t('unknown')}`,
       detail: `${server.storageRaidConfig ?? 'N/A'} Configuration`,
       utilization: 15,
       utilizationLabel: t('availableSpace', { amount: (storageTb * 0.85).toFixed(1) }),
@@ -46,7 +46,7 @@ export function SpecCards({ server }: SpecCardsProps) {
     {
       category: t('hardwareProfileNetwork'),
       title: networkSummary,
-      detail: server.networkInterfaces.map((n) => `${n.name}: ${n.ip}`).join(' | ') || 'No interfaces',
+      detail: server.networkInterfaces.map((n) => `${n.name}: ${n.ip}`).join(' | ') || t('noInterfaces'),
       utilization: 50,
       utilizationLabel: t('primaryOnline'),
       bgIcon: 'hub',

@@ -42,7 +42,7 @@ export function TelemetrySummary() {
       label: t('globalLatency'),
       value: '12',
       unit: 'ms',
-      subtitle: 'Standard deviation: 0.4ms',
+      subtitle: t('stdDeviation', { value: '0.4ms' }),
     },
   ]
 

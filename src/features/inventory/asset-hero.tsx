@@ -59,7 +59,7 @@ export function AssetHero({ server }: AssetHeroProps) {
           </span>
         </h1>
         <p className="text-[var(--color-outline)] mt-2 font-medium tracking-wide">
-          {server.brand} {server.model} | {server.assetTag ?? 'No Asset Tag'} | {server.mgmtIp ?? 'No IP'}
+          {server.brand} {server.model} | {server.assetTag ?? t('noAssetTag')} | {server.mgmtIp ?? t('noIp')}
         </p>
       </div>
 
@@ -72,42 +72,42 @@ export function AssetHero({ server }: AssetHeroProps) {
             try {
               const basicInfo = [{
                 SN: server.sn,
-                'Asset Tag': server.assetTag ?? '',
+                [t('exportColAssetTag')]: server.assetTag ?? '',
                 Brand: server.brand,
                 Model: server.model,
                 Status: server.status,
-                'Data Center': server.dataCenter?.name ?? '',
-                'Sub Group': server.subGroup,
-                'Business Group': server.businessGroup,
-                'Business Division': server.businessDivision,
+                [t('exportColDataCenter')]: server.dataCenter?.name ?? '',
+                [t('exportColSubGroup')]: server.subGroup,
+                [t('exportColBusinessGroup')]: server.businessGroup,
+                [t('exportColBusinessDivision')]: server.businessDivision,
               }]
               const hardware = [{
-                'CPU Model': server.cpuModel ?? '',
-                'CPU Cores': server.cpuCores ?? '',
-                'CPU Threads': server.cpuThreads ?? '',
-                'CPU Clock (GHz)': server.cpuClockGhz ?? '',
-                'Memory Total (TB)': server.memoryTotalTb ?? '',
-                'Memory Type': server.memoryType ?? '',
-                'Memory Modules': server.memoryModules ?? '',
-                'Storage Total (TB)': server.storageTotalTb ?? '',
-                'Storage Type': server.storageType ?? '',
-                'RAID Config': server.storageRaidConfig ?? '',
-                'Network Interfaces': server.networkInterfaces.map((n) => `${n.name}:${n.ip}`).join(', '),
+                [t('exportColCpuModel')]: server.cpuModel ?? '',
+                [t('exportColCpuCores')]: server.cpuCores ?? '',
+                [t('exportColCpuThreads')]: server.cpuThreads ?? '',
+                [t('exportColCpuClock')]: server.cpuClockGhz ?? '',
+                [t('exportColMemoryTotal')]: server.memoryTotalTb ?? '',
+                [t('exportColMemoryType')]: server.memoryType ?? '',
+                [t('exportColMemoryModules')]: server.memoryModules ?? '',
+                [t('exportColStorageTotal')]: server.storageTotalTb ?? '',
+                [t('exportColStorageType')]: server.storageType ?? '',
+                [t('exportColRaidConfig')]: server.storageRaidConfig ?? '',
+                [t('exportColNetworkInterfaces')]: server.networkInterfaces.map((n) => `${n.name}:${n.ip}`).join(', '),
               }]
               const location = [{
-                'Data Center': server.dataCenter?.name ?? '',
-                Location: server.dataCenter?.location ?? '',
-                Country: server.dataCenter?.country ?? '',
-                Building: server.dataCenter?.building ?? '',
-                Floor: server.dataCenter?.floor ?? '',
-                Factory: server.dataCenter?.factory ?? '',
+                [t('exportColDataCenter')]: server.dataCenter?.name ?? '',
+                [t('exportColLocation')]: server.dataCenter?.location ?? '',
+                [t('exportColCountry')]: server.dataCenter?.country ?? '',
+                [t('exportColBuilding')]: server.dataCenter?.building ?? '',
+                [t('exportColFloor')]: server.dataCenter?.floor ?? '',
+                [t('exportColFactory')]: server.dataCenter?.factory ?? '',
               }]
 
               exportToExcelMultiSheet(
                 [
-                  { name: 'Basic Info', data: basicInfo },
-                  { name: 'Hardware', data: hardware },
-                  { name: 'Location', data: location },
+                  { name: t('exportSheetBasicInfo'), data: basicInfo },
+                  { name: t('exportSheetHardware'), data: hardware },
+                  { name: t('exportSheetLocation'), data: location },
                 ],
                 `GIDC-Asset-${server.sn}-TechSheet`,
               )
@@ -118,7 +118,7 @@ export function AssetHero({ server }: AssetHeroProps) {
           className="bg-[var(--color-surface-highest)] hover:bg-[var(--color-on-surface)] hover:text-[var(--color-surface)] transition-all px-4 py-3 text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 border border-[var(--color-outline-variant)]/30 disabled:opacity-50"
         >
           <span className="material-symbols-outlined text-sm">print</span>
-          {isExporting ? 'Exporting...' : t('exportTechnical')}
+          {isExporting ? t('exporting') : t('exportTechnical')}
         </button>
         {canEditServers ? (
           <ServerFormDialog

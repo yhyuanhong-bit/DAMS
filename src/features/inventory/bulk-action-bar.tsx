@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
@@ -32,16 +32,17 @@ function flattenOrgs(nodes: readonly OrgNode[]): readonly { code: string; name: 
   return result
 }
 
-const STATUS_OPTIONS = [
-  { value: 'active', label: 'Active' },
-  { value: 'standby', label: 'Standby' },
-  { value: 'down', label: 'Down' },
-  { value: 'staging', label: 'Staging' },
-] as const
-
 export function BulkActionBar({ selectedSNs, onClear }: BulkActionBarProps) {
   const { t } = useTranslation('inventory')
   const { t: tCommon } = useTranslation('common')
+
+  const statusOptions = useMemo(() => [
+    { value: 'active', label: t('active') },
+    { value: 'standby', label: t('standby') },
+    { value: 'down', label: t('down') },
+    { value: 'staging', label: t('staging') },
+  ], [t])
+
   const queryClient = useQueryClient()
   const addNotification = useNotificationStore((s) => s.addNotification)
   const [statusOpen, setStatusOpen] = useState(false)
@@ -186,7 +187,7 @@ export function BulkActionBar({ selectedSNs, onClear }: BulkActionBarProps) {
         </button>
         {statusOpen ? (
           <div className="absolute top-full left-0 mt-1 w-48 bg-[var(--color-surface)] border border-[var(--color-outline-variant)]/20 shadow-lg z-30">
-            {STATUS_OPTIONS.map((opt) => (
+            {statusOptions.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
@@ -287,7 +288,7 @@ export function BulkActionBar({ selectedSNs, onClear }: BulkActionBarProps) {
               className="bg-[var(--color-error-container)] text-[var(--color-on-error-container)] hover:brightness-110"
               icon={bulkDecommissionMutation.isPending ? 'hourglass_empty' : 'delete_forever'}
             >
-              {bulkDecommissionMutation.isPending ? 'Processing...' : t('bulkDecommissionConfirmBtn')}
+              {bulkDecommissionMutation.isPending ? t('processing') : t('bulkDecommissionConfirmBtn')}
             </Button>
           </DialogFooter>
         </DialogContent>

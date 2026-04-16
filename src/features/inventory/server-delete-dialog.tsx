@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Dialog,
@@ -23,6 +23,7 @@ interface ServerDeleteDialogProps {
 
 export function ServerDeleteDialog({ server, trigger, onSuccess }: ServerDeleteDialogProps) {
   const { t } = useTranslation('inventory')
+  const { t: tCommon } = useTranslation('common')
   const [open, setOpen] = useState(false)
   const [apiError, setApiError] = useState('')
   const queryClient = useQueryClient()
@@ -68,23 +69,30 @@ export function ServerDeleteDialog({ server, trigger, onSuccess }: ServerDeleteD
               </span>
               <div>
                 <p className="text-sm text-[var(--color-on-surface)]">
-                  You are about to mark server{' '}
-                  <span className="font-mono font-bold text-[var(--color-primary)]">
-                    {server.sn}
-                  </span>{' '}
-                  for decommission.
+                  <Trans
+                    i18nKey="decommissionBody"
+                    ns="inventory"
+                    values={{ sn: server.sn }}
+                    components={{
+                      1: <span className="font-mono font-bold text-[var(--color-primary)]" />,
+                    }}
+                  />
                 </p>
                 <p className="text-xs text-[var(--color-outline)] mt-2">
-                  This action will change the server status to{' '}
-                  <span className="text-[var(--color-error)] font-bold">DECOMMISSIONED</span>.
-                  The record will be preserved but the server will be removed from active inventory.
+                  <Trans
+                    i18nKey="decommissionDetail"
+                    ns="inventory"
+                    components={{
+                      1: <span className="text-[var(--color-error)] font-bold" />,
+                    }}
+                  />
                 </p>
               </div>
             </div>
 
             <div className="bg-[var(--color-error-container)]/10 border border-[var(--color-error)]/20 px-4 py-3">
               <p className="text-[10px] text-[var(--color-error)] uppercase tracking-widest font-bold">
-                Mark for Decommission
+                {t('markForDecommission')}
               </p>
               <p className="text-xs text-[var(--color-on-surface)] mt-1 font-mono">
                 {server.sn} / {server.brand} {server.model}
@@ -102,7 +110,7 @@ export function ServerDeleteDialog({ server, trigger, onSuccess }: ServerDeleteD
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="secondary" size="sm">
-              Cancel
+              {tCommon('cancel')}
             </Button>
           </DialogClose>
           <Button
@@ -113,7 +121,7 @@ export function ServerDeleteDialog({ server, trigger, onSuccess }: ServerDeleteD
             className="bg-[var(--color-error-container)] text-[var(--color-on-error-container)] hover:brightness-110"
             icon={mutation.isPending ? 'hourglass_empty' : 'delete_forever'}
           >
-            {mutation.isPending ? 'Processing...' : 'Confirm Decommission'}
+            {mutation.isPending ? t('processing') : t('confirmDecommission')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -50,16 +50,16 @@ export function InventoryActions({ totalNodes }: InventoryActionsProps) {
 
       const rows = (res.data ?? []).map((s) => ({
         SN: s.sn,
-        'Asset Tag': s.assetTag ?? '',
+        [t('exportColAssetTag')]: s.assetTag ?? '',
         Brand: s.brand,
         Model: s.model,
         IP: s.mgmtIp ?? '',
-        'Data Center': s.dataCenter?.name ?? '',
+        [t('exportColDataCenter')]: s.dataCenter?.name ?? '',
         'BG/BU': `${s.businessGroup}/${s.businessDivision}`,
         Status: s.status,
       }))
 
-      exportToExcel(rows, `GIDC-Server-Inventory-${todayStamp()}`, 'Servers')
+      exportToExcel(rows, `GIDC-Server-Inventory-${todayStamp()}`, t('exportColServers'))
     } finally {
       setIsExporting(false)
     }
