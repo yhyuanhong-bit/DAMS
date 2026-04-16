@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import {
   Dialog,
   DialogTrigger,
@@ -18,13 +19,16 @@ import type { DictEntry } from '@/types'
 
 type DialogMode = 'create' | 'edit'
 
-const CATEGORY_OPTIONS = [
-  { value: 'Country', label: 'Country' },
-  { value: 'Brand', label: 'Brand' },
-  { value: 'Dept', label: 'Department' },
-  { value: 'Status', label: 'Status' },
-  { value: 'Unit', label: 'Unit' },
-] as const
+function useCategoryOptions() {
+  const { t } = useTranslation('dictionary')
+  return [
+    { value: 'Country', label: t('categoryCountry') },
+    { value: 'Brand', label: t('categoryBrand') },
+    { value: 'Dept', label: t('categoryDepartment') },
+    { value: 'Status', label: t('categoryStatus') },
+    { value: 'Unit', label: t('categoryUnit') },
+  ]
+}
 
 interface DictFormState {
   readonly category: string
@@ -45,17 +49,19 @@ const INITIAL_FORM: DictFormState = {
   autoMap: true,
 }
 
-function validateForm(form: DictFormState): DictFormErrors {
-  const errors: Record<string, string> = {}
+function createValidateForm(t: (key: string) => string) {
+  return function validateForm(form: DictFormState): DictFormErrors {
+    const errors: Record<string, string> = {}
 
-  if (!form.category) {
-    errors.category = 'Category is required'
-  }
-  if (!form.standardVal.trim()) {
-    errors.standardVal = 'Standard value is required'
-  }
+    if (!form.category) {
+      errors.category = t('errorCategoryRequired')
+    }
+    if (!form.standardVal.trim()) {
+      errors.standardVal = t('errorStandardRequired')
+    }
 
-  return errors
+    return errors
+  }
 }
 
 function parseAliases(text: string): readonly string[] {
@@ -73,11 +79,14 @@ interface DictFormDialogProps {
 }
 
 export function DictFormDialog({ mode, entry, trigger, onSuccess }: DictFormDialogProps) {
+  const { t } = useTranslation('dictionary')
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<DictFormState>(INITIAL_FORM)
   const [errors, setErrors] = useState<DictFormErrors>({})
   const [apiError, setApiError] = useState('')
   const queryClient = useQueryClient()
+  const categoryOptions = useCategoryOptions()
+  const validateForm = createValidateForm(t)
 
   useEffect(() => {
     if (open && mode === 'edit' && entry) {
@@ -142,7 +151,7 @@ export function DictFormDialog({ mode, entry, trigger, onSuccess }: DictFormDial
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>
-              {mode === 'create' ? 'New Dictionary Entry' : `Edit ${entry?.standardVal}`}
+              {mode === 'create' ? t('newDictionaryEntry') : t('editEntry', { name: entry?.standardVal })}
             </DialogTitle>
             <DialogClose asChild>
               <button
@@ -160,7 +169,7 @@ export function DictFormDialog({ mode, entry, trigger, onSuccess }: DictFormDial
                 label="Category"
                 value={form.category}
                 onChange={(e) => updateField('category', e.target.value)}
-                options={[...CATEGORY_OPTIONS]}
+                options={[...categoryOptions]}
                 placeholder="Select category..."
                 error={errors.category}
               />
@@ -243,10 +252,10 @@ export function DictFormDialog({ mode, entry, trigger, onSuccess }: DictFormDial
               icon={mutation.isPending ? 'hourglass_empty' : 'save'}
             >
               {mutation.isPending
-                ? 'Saving...'
+                ? t('saving')
                 : mode === 'create'
-                  ? 'Create Entry'
-                  : 'Save Changes'}
+                  ? t('createEntry')
+                  : t('saveChanges')}
             </Button>
           </DialogFooter>
         </form>

@@ -93,8 +93,8 @@ export function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ['rbac'] })
       addNotification({
         id: `rbac-save-${Date.now()}`,
-        title: 'Configuration Saved',
-        message: 'RBAC configuration has been saved successfully.',
+        title: t('configSaved'),
+        message: t('configSaved'),
         type: 'success',
         read: false,
         createdAt: new Date().toISOString(),
@@ -110,8 +110,8 @@ export function SettingsPage() {
     if (changes.size === 0) {
       addNotification({
         id: `rbac-nochange-${Date.now()}`,
-        title: 'No Changes',
-        message: 'No RBAC changes to save.',
+        title: t('noChanges'),
+        message: t('noRbacChanges'),
         type: 'info',
         read: false,
         createdAt: new Date().toISOString(),

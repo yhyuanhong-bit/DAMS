@@ -14,7 +14,7 @@ const LANGUAGES = [
 ] as const
 
 export function Topbar() {
-  const { i18n, t } = useTranslation()
+  const { i18n, t } = useTranslation('common')
   const user = useAuthStore((s) => s.user)
   const unreadCount = useNotificationStore((s) => s.unreadCount)
   const setSidebarMobileOpen = useUiStore((s) => s.setSidebarMobileOpen)
@@ -43,10 +43,10 @@ export function Topbar() {
     const store = useNotificationStore.getState()
     if (store.notifications.length > 0) return
     const seeds = [
-      { id: 'n1', title: 'Anomaly Detected', message: 'Unusual network pattern in APAC_SOUTH_02 data center.', type: 'warning' as const, read: false, createdAt: new Date(Date.now() - 300_000).toISOString() },
-      { id: 'n2', title: 'Alias Approved', message: 'Brand alias "HPE" mapped to "Hewlett Packard Enterprise" approved.', type: 'success' as const, read: false, createdAt: new Date(Date.now() - 1_800_000).toISOString() },
-      { id: 'n3', title: 'Import Complete', message: 'Batch import of 142 servers finished with 3 corrections.', type: 'info' as const, read: false, createdAt: new Date(Date.now() - 3_600_000).toISOString() },
-      { id: 'n4', title: 'System Update', message: 'GIDC Inventory platform updated to v1.2.0.', type: 'info' as const, read: true, createdAt: new Date(Date.now() - 86_400_000).toISOString() },
+      { id: 'n1', title: t('anomalyDetected'), message: 'Unusual network pattern in APAC_SOUTH_02 data center.', type: 'warning' as const, read: false, createdAt: new Date(Date.now() - 300_000).toISOString() },
+      { id: 'n2', title: t('aliasApproved'), message: 'Brand alias "HPE" mapped to "Hewlett Packard Enterprise" approved.', type: 'success' as const, read: false, createdAt: new Date(Date.now() - 1_800_000).toISOString() },
+      { id: 'n3', title: t('importComplete'), message: 'Batch import of 142 servers finished with 3 corrections.', type: 'info' as const, read: false, createdAt: new Date(Date.now() - 3_600_000).toISOString() },
+      { id: 'n4', title: t('systemUpdate'), message: 'GIDC Inventory platform updated to v1.2.0.', type: 'info' as const, read: true, createdAt: new Date(Date.now() - 86_400_000).toISOString() },
     ]
     for (const seed of seeds) {
       store.addNotification(seed)
@@ -68,7 +68,7 @@ export function Topbar() {
         <button
           onClick={() => setSidebarMobileOpen(true)}
           className="md:hidden p-2 text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)]"
-          aria-label="Open menu"
+          aria-label={t('openMenu')}
         >
           <span className="material-symbols-outlined">menu</span>
         </button>
@@ -93,7 +93,7 @@ export function Topbar() {
             'flex items-center gap-1.5 px-3 py-1.5 text-xs',
             'text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-high)] transition-colors',
           )}
-          title="Switch language"
+          title={t('switchLanguage')}
         >
           <span className="material-symbols-outlined text-[16px]">translate</span>
           <span>{currentLang?.label}</span>
@@ -103,7 +103,7 @@ export function Topbar() {
           <button
             onClick={() => setNotifOpen((prev) => !prev)}
             className="relative p-2 text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)] transition-colors"
-            aria-label="Notifications"
+            aria-label={t('notifications')}
           >
             <span className="material-symbols-outlined text-[20px]">notifications</span>
             {unreadCount > 0 ? (

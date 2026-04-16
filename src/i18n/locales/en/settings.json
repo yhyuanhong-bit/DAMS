@@ -40,5 +40,8 @@
   "version": "Version",
   "database": "Database",
   "lastBackup": "Last Backup",
-  "totalUsers": "Total Users"
+  "totalUsers": "Total Users",
+  "configSaved": "Configuration Saved",
+  "noChanges": "No Changes",
+  "noRbacChanges": "No RBAC changes to save."
 }

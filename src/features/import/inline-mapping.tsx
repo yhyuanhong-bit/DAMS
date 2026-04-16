@@ -49,7 +49,7 @@ export function InlineMapping({ rowId, unmatchedValue, suggestedMatch, onClose }
   const createAliasMutation = useMutation({
     mutationFn: async () => {
       if (!standardValue.trim()) {
-        throw new Error('Standard value is required')
+        throw new Error(t('standardValueRequired'))
       }
 
       // Check if a dictionary entry exists for this standard value

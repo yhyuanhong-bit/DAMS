@@ -17,5 +17,22 @@
   "dateTo": "结束日期",
   "clearFilters": "清除",
   "showingEntries": "显示第 {{from}}-{{to}} 条，共 {{total}} 条",
-  "action": "操作"
+  "action": "操作",
+  "allEntities": "所有实体",
+  "entityServer": "服务器",
+  "entityImport": "导入",
+  "entityDictionary": "字典",
+  "entityAliasRequest": "别名申请",
+  "entityDataCenter": "机房",
+  "entityOrganization": "组织",
+  "entityUser": "用户",
+  "allActions": "所有操作",
+  "actionCreate": "创建",
+  "actionUpdate": "更新",
+  "actionDelete": "删除",
+  "actionApprove": "批准",
+  "actionReject": "拒绝",
+  "actionImport": "导入",
+  "actionCommit": "提交",
+  "actionLogin": "登录"
 }

@@ -88,6 +88,7 @@ function NavLink({ item, collapsed }: { readonly item: NavItem; readonly collaps
 }
 
 export function Sidebar() {
+  const { t } = useTranslation('common')
   const collapsed = useUiStore((s) => s.sidebarCollapsed)
   const user = useAuthStore((s) => s.user)
   const allGroups = useNavGroups()
@@ -145,7 +146,7 @@ export function Sidebar() {
         <button
           onClick={useUiStore.getState().toggleSidebar}
           className="flex w-full items-center justify-center p-2 text-[var(--color-outline)] hover:text-[var(--color-on-surface)] transition-colors"
-          aria-label="Toggle sidebar"
+          aria-label={t('toggleSidebar')}
         >
           <span className="material-symbols-outlined text-[20px]">
             {collapsed ? 'chevron_right' : 'chevron_left'}

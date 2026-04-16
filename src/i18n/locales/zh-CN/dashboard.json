@@ -48,5 +48,14 @@
   "pendingAliasApprovals": "Alias 待审批",
   "importActionRequired": "导入待处理",
   "staleAssets": "过期资产",
-  "activeImports": "进行中导入"
+  "activeImports": "进行中导入",
+  "countryUS": "美国",
+  "countryUK": "英国",
+  "countryKR": "韩国",
+  "countryDE": "德国",
+  "countrySG": "新加坡",
+  "countryJP": "日本",
+  "countryTW": "台湾",
+  "countryBR": "巴西",
+  "countryAU": "澳大利亚"
 }

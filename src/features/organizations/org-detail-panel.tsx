@@ -180,14 +180,14 @@ export function OrgDetailPanel({
         {transferOpen && orgNode && (
           <div className="flex flex-col gap-3 p-4 border border-primary/30 bg-surface-container-highest/50">
             <p className="text-xs font-bold text-on-surface">
-              Transfer all assets from <span className="text-primary">{orgNode.code}</span> to:
+              {t('transferFromTo', { code: orgNode.code })}
             </p>
             <select
               value={targetOrgCode}
               onChange={(e) => setTargetOrgCode(e.target.value)}
               className="w-full bg-surface-container-lowest border-b border-outline/30 text-xs font-mono py-2 text-on-surface"
             >
-              <option value="">Select target organization...</option>
+              <option value="">{t('selectTargetOrg')}</option>
               {flatOrgs.map((o) => (
                 <option key={o.code} value={o.code}>
                   {o.code} - {o.name}
@@ -201,19 +201,19 @@ export function OrgDetailPanel({
                 disabled={!targetOrgCode || transferMutation.isPending}
                 className="flex-1 py-2 bg-primary text-on-primary text-[10px] font-bold uppercase disabled:opacity-50"
               >
-                {transferMutation.isPending ? 'Transferring...' : 'Confirm Transfer'}
+                {transferMutation.isPending ? t('transferring') : t('confirmTransfer')}
               </button>
               <button
                 type="button"
                 onClick={() => { setTransferOpen(false); setTargetOrgCode('') }}
                 className="flex-1 py-2 bg-surface-container-highest text-outline text-[10px] font-bold uppercase"
               >
-                Cancel
+                {t('cancelAction')}
               </button>
             </div>
             {transferMutation.isSuccess && (
               <p className="text-[10px] text-primary font-bold">
-                Transferred {(transferMutation.data as { data: { transferred: number } }).data.transferred} servers successfully.
+                {t('transferSuccess', { count: (transferMutation.data as { data: { transferred: number } }).data.transferred })}
               </p>
             )}
           </div>
@@ -243,7 +243,7 @@ export function OrgDetailPanel({
         )}
         {decommConfirm ? (
           <div className="flex flex-col gap-2 mt-4 p-3 border border-error/30 bg-error-container/10">
-            <p className="text-xs text-error font-bold">Confirm decommission of {name}?</p>
+            <p className="text-xs text-error font-bold">{t('confirmDecommission', { name })}</p>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -251,14 +251,14 @@ export function OrgDetailPanel({
                 disabled={deleteMutation.isPending}
                 className="flex-1 py-2 bg-error text-on-error text-[10px] font-bold uppercase"
               >
-                {deleteMutation.isPending ? 'Deleting...' : 'Confirm'}
+                {deleteMutation.isPending ? t('deleting') : t('confirmAction')}
               </button>
               <button
                 type="button"
                 onClick={() => setDecommConfirm(false)}
                 className="flex-1 py-2 bg-surface-container-highest text-outline text-[10px] font-bold uppercase"
               >
-                Cancel
+                {t('cancelAction')}
               </button>
             </div>
           </div>

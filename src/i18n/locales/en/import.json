@@ -45,5 +45,12 @@
   "ingestionHealth": "Ingestion Health",
   "schemaIntegrity": "Schema Integrity",
   "aliasConvergence": "Alias Convergence",
-  "dataFreshness": "Data Freshness"
+  "dataFreshness": "Data Freshness",
+  "justNow": "Just now",
+  "readingFile": "Reading file...",
+  "unknownError": "Unknown error",
+  "exportColAssetId": "Asset ID",
+  "exportColSourceAlias": "Source Alias",
+  "exportColCorrectedValue": "Corrected Value",
+  "exportColMatchConfidence": "Match Confidence"
 }

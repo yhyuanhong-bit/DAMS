@@ -32,28 +32,34 @@ const ACTION_COLORS: Record<string, string> = {
   bulk_transfer: 'text-[var(--color-secondary)]',
 }
 
-const ENTITY_OPTIONS = [
-  { value: '', label: 'All Entities' },
-  { value: 'server', label: 'Server' },
-  { value: 'staging', label: 'Import' },
-  { value: 'dictionary', label: 'Dictionary' },
-  { value: 'alias_request', label: 'Alias Request' },
-  { value: 'datacenter', label: 'Data Center' },
-  { value: 'organization', label: 'Organization' },
-  { value: 'user', label: 'User' },
-]
+function useEntityOptions() {
+  const { t } = useTranslation('audit')
+  return [
+    { value: '', label: t('allEntities') },
+    { value: 'server', label: t('entityServer') },
+    { value: 'staging', label: t('entityImport') },
+    { value: 'dictionary', label: t('entityDictionary') },
+    { value: 'alias_request', label: t('entityAliasRequest') },
+    { value: 'datacenter', label: t('entityDataCenter') },
+    { value: 'organization', label: t('entityOrganization') },
+    { value: 'user', label: t('entityUser') },
+  ]
+}
 
-const ACTION_OPTIONS = [
-  { value: '', label: 'All Actions' },
-  { value: 'create', label: 'Create' },
-  { value: 'update', label: 'Update' },
-  { value: 'delete', label: 'Delete' },
-  { value: 'approve', label: 'Approve' },
-  { value: 'reject', label: 'Reject' },
-  { value: 'import', label: 'Import' },
-  { value: 'commit', label: 'Commit' },
-  { value: 'login', label: 'Login' },
-]
+function useActionOptions() {
+  const { t } = useTranslation('audit')
+  return [
+    { value: '', label: t('allActions') },
+    { value: 'create', label: t('actionCreate') },
+    { value: 'update', label: t('actionUpdate') },
+    { value: 'delete', label: t('actionDelete') },
+    { value: 'approve', label: t('actionApprove') },
+    { value: 'reject', label: t('actionReject') },
+    { value: 'import', label: t('actionImport') },
+    { value: 'commit', label: t('actionCommit') },
+    { value: 'login', label: t('actionLogin') },
+  ]
+}
 
 function buildEntityUrl(entity: string, entityId: string | null): string | null {
   if (!entityId) return null
@@ -87,6 +93,8 @@ function formatTimestamp(ts: string): string {
 export function AuditLogPage() {
   const { t } = useTranslation('audit')
   const navigate = useNavigate()
+  const ENTITY_OPTIONS = useEntityOptions()
+  const ACTION_OPTIONS = useActionOptions()
   const [page, setPage] = useState(1)
   const [actionFilter, setActionFilter] = useState('')
   const [entityFilter, setEntityFilter] = useState('')
@@ -121,7 +129,7 @@ export function AuditLogPage() {
       Timestamp: formatTimestamp(log.createdAt),
       Action: log.action,
       Entity: log.entity,
-      'Entity ID': log.entityId ?? '',
+      [t('entityId')]: log.entityId ?? '',
       Actor: log.actor,
       Detail: log.detail ?? '',
     }))

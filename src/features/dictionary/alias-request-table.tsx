@@ -205,7 +205,7 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
                     type="button"
                     onClick={() => reviewMutation.mutate({ id: req.id, status: 'approved' })}
                     disabled={reviewMutation.isPending}
-                    title="Approve"
+                    title={t('approveTooltip')}
                   >
                     <span className="material-symbols-outlined text-primary cursor-pointer text-lg hover:scale-110 transition-transform">
                       check_circle
@@ -217,7 +217,7 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
                     mode="edit"
                     entry={editEntry}
                     trigger={
-                      <button type="button" title="Edit">
+                      <button type="button" title={t('editTooltip')}>
                         <span className="material-symbols-outlined text-secondary cursor-pointer text-lg hover:scale-110 transition-transform">
                           edit_square
                         </span>
@@ -230,7 +230,7 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
                     type="button"
                     onClick={() => reviewMutation.mutate({ id: req.id, status: 'rejected' })}
                     disabled={reviewMutation.isPending}
-                    title="Reject"
+                    title={t('rejectTooltip')}
                   >
                     <span className="material-symbols-outlined text-outline cursor-pointer text-lg hover:scale-110 transition-transform">
                       cancel

@@ -21,5 +21,20 @@
   "punctuationVariance": "标点符号差异",
   "auditTimeline": "审计时间线",
   "integrityScore": "完整性分数",
-  "manualMapping": "手动映射"
+  "manualMapping": "手动映射",
+  "approveTooltip": "批准",
+  "editTooltip": "编辑",
+  "rejectTooltip": "拒绝",
+  "newDictionaryEntry": "新增字典条目",
+  "editEntry": "编辑 {{name}}",
+  "createEntry": "创建条目",
+  "saveChanges": "保存更改",
+  "saving": "保存中...",
+  "errorCategoryRequired": "类别为必填",
+  "errorStandardRequired": "标准值为必填",
+  "categoryCountry": "国家",
+  "categoryBrand": "品牌",
+  "categoryDepartment": "部门",
+  "categoryStatus": "状态",
+  "categoryUnit": "单位"
 }

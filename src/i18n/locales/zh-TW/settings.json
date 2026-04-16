@@ -40,5 +40,8 @@
   "version": "版本",
   "database": "資料庫",
   "lastBackup": "最近備份",
-  "totalUsers": "使用者總數"
+  "totalUsers": "使用者總數",
+  "configSaved": "設定已儲存",
+  "noChanges": "無變更",
+  "noRbacChanges": "無 RBAC 變更需要儲存"
 }

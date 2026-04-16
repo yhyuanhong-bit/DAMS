@@ -48,5 +48,14 @@
   "pendingAliasApprovals": "Alias Pending Approval",
   "importActionRequired": "Import Action Required",
   "staleAssets": "Stale Assets",
-  "activeImports": "Active Imports"
+  "activeImports": "Active Imports",
+  "countryUS": "United States",
+  "countryUK": "United Kingdom",
+  "countryKR": "South Korea",
+  "countryDE": "Germany",
+  "countrySG": "Singapore",
+  "countryJP": "Japan",
+  "countryTW": "Taiwan",
+  "countryBR": "Brazil",
+  "countryAU": "Australia"
 }

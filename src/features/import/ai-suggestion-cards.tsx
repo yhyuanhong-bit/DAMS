@@ -44,7 +44,7 @@ function computeHealthMetrics(rows: readonly StagingRow[]): HealthMetricsData {
     const diffMs = Date.now() - mostRecent
     const diffMinutes = Math.floor(diffMs / 60000)
     if (diffMinutes < 1) {
-      dataFreshness = 'Just now'
+      dataFreshness = 'justNow'
     } else if (diffMinutes < 60) {
       dataFreshness = `${diffMinutes}m ago`
     } else {
@@ -195,7 +195,7 @@ function HealthMetrics({ data }: { readonly data: HealthMetricsData }) {
         </div>
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-body">{t('dataFreshness')}</span>
-          <span className="text-[11px] text-outline font-mono">{data.dataFreshness}</span>
+          <span className="text-[11px] text-outline font-mono">{data.dataFreshness === 'justNow' ? t('justNow') : data.dataFreshness}</span>
         </div>
       </div>
     </div>

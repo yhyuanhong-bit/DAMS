@@ -45,5 +45,12 @@
   "ingestionHealth": "匯入健康狀態",
   "schemaIntegrity": "結構完整性",
   "aliasConvergence": "別名收斂度",
-  "dataFreshness": "資料時效性"
+  "dataFreshness": "資料時效性",
+  "justNow": "剛才",
+  "readingFile": "讀取檔案中...",
+  "unknownError": "未知錯誤",
+  "exportColAssetId": "資產編號",
+  "exportColSourceAlias": "來源別名",
+  "exportColCorrectedValue": "修正值",
+  "exportColMatchConfidence": "匹配信心度"
 }

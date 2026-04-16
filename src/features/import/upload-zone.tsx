@@ -171,7 +171,7 @@ export function UploadZone({ onUploadComplete }: UploadZoneProps) {
               <div className="w-full space-y-1">
                 <div className="flex justify-between text-[10px] text-outline">
                   <span>Parsing...</span>
-                  <span>{progress ? `${progress.current.toLocaleString()} rows` : 'Reading file...'}</span>
+                  <span>{progress ? `${progress.current.toLocaleString()} rows` : t('readingFile')}</span>
                 </div>
                 <div className="h-1 w-full bg-surface-container-highest">
                   <div className="h-full bg-primary animate-pulse" style={{ width: '60%' }} />
@@ -189,7 +189,7 @@ export function UploadZone({ onUploadComplete }: UploadZoneProps) {
                 {/* Upload error */}
                 {uploadMutation.isError && (
                   <div className="text-xs text-error bg-error/10 px-4 py-2 border border-error/20 text-center">
-                    Upload failed: {uploadMutation.error instanceof Error ? uploadMutation.error.message : 'Unknown error'}
+                    Upload failed: {uploadMutation.error instanceof Error ? uploadMutation.error.message : t('unknownError')}
                   </div>
                 )}
 

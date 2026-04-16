@@ -32,7 +32,7 @@ export function LoginTerminal() {
       login(res.data.user)
       navigate({ to: '/' })
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Login failed'
+      const message = err instanceof Error ? err.message : t('loginFailed')
       setError(message)
     } finally {
       setLoading(false)
@@ -128,8 +128,8 @@ export function LoginTerminal() {
                 onClick={() => {
                   addNotification({
                     id: `cred-recovery-${Date.now()}`,
-                    title: 'Credential Recovery',
-                    message: '請聯繫系統管理員重置密碼 / Please contact system administrator',
+                    title: t('credentialRecovery'),
+                    message: t('credentialRecoveryMsg'),
                     type: 'info',
                     read: false,
                     createdAt: new Date().toISOString(),
@@ -144,8 +144,8 @@ export function LoginTerminal() {
                 onClick={() => {
                   addNotification({
                     id: `sso-direct-${Date.now()}`,
-                    title: 'SSO Service',
-                    message: 'SSO 服務尚未啟用 / SSO service not yet enabled',
+                    title: t('ssoDirect'),
+                    message: t('ssoDirectMsg'),
                     type: 'warning',
                     read: false,
                     createdAt: new Date().toISOString(),

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import {
   Dialog,
   DialogTrigger,
@@ -18,12 +19,15 @@ import type { OrgNode } from '@/types'
 
 type DialogMode = 'create' | 'edit'
 
-const ORG_LEVEL_OPTIONS = [
-  { value: 'Group', label: 'Group' },
-  { value: 'SubGroup', label: 'Sub Group' },
-  { value: 'BG', label: 'Business Group (BG)' },
-  { value: 'BU', label: 'Business Unit (BU)' },
-] as const
+function useOrgLevelOptions() {
+  const { t } = useTranslation('organizations')
+  return [
+    { value: 'Group', label: t('levelGroup') },
+    { value: 'SubGroup', label: t('levelSubGroup') },
+    { value: 'BG', label: t('levelBG') },
+    { value: 'BU', label: t('levelBU') },
+  ]
+}
 
 interface OrgFormState {
   readonly name: string
@@ -45,20 +49,22 @@ const INITIAL_FORM: OrgFormState = {
   parentId: '',
 }
 
-function validateForm(form: OrgFormState): OrgFormErrors {
-  const errors: Record<string, string> = {}
+function createValidateForm(t: (key: string) => string) {
+  return function validateForm(form: OrgFormState): OrgFormErrors {
+    const errors: Record<string, string> = {}
 
-  if (!form.name.trim()) {
-    errors.name = 'Name is required'
-  }
-  if (!form.code.trim()) {
-    errors.code = 'Code is required'
-  }
-  if (!form.level) {
-    errors.level = 'Level is required'
-  }
+    if (!form.name.trim()) {
+      errors.name = t('errorNameRequired')
+    }
+    if (!form.code.trim()) {
+      errors.code = t('errorCodeRequired')
+    }
+    if (!form.level) {
+      errors.level = t('errorLevelRequired')
+    }
 
-  return errors
+    return errors
+  }
 }
 
 interface OrgFlat {
@@ -90,11 +96,14 @@ interface OrgFormDialogProps {
 }
 
 export function OrgFormDialog({ mode, org, trigger, onSuccess }: OrgFormDialogProps) {
+  const { t } = useTranslation('organizations')
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<OrgFormState>(INITIAL_FORM)
   const [errors, setErrors] = useState<OrgFormErrors>({})
   const [apiError, setApiError] = useState('')
   const queryClient = useQueryClient()
+  const orgLevelOptions = useOrgLevelOptions()
+  const validateForm = createValidateForm(t)
 
   const { data: orgData } = useQuery({
     queryKey: ['organizations'],
@@ -167,7 +176,7 @@ export function OrgFormDialog({ mode, org, trigger, onSuccess }: OrgFormDialogPr
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>
-              {mode === 'create' ? 'New Organization' : `Edit ${org?.name}`}
+              {mode === 'create' ? t('newOrganization') : t('editOrganization', { name: org?.name })}
             </DialogTitle>
             <DialogClose asChild>
               <button
@@ -203,7 +212,7 @@ export function OrgFormDialog({ mode, org, trigger, onSuccess }: OrgFormDialogPr
                 label="Level"
                 value={form.level}
                 onChange={(e) => updateField('level', e.target.value)}
-                options={[...ORG_LEVEL_OPTIONS]}
+                options={[...orgLevelOptions]}
                 error={errors.level}
               />
 
@@ -237,10 +246,10 @@ export function OrgFormDialog({ mode, org, trigger, onSuccess }: OrgFormDialogPr
               icon={mutation.isPending ? 'hourglass_empty' : 'save'}
             >
               {mutation.isPending
-                ? 'Saving...'
+                ? t('saving')
                 : mode === 'create'
-                  ? 'Create Organization'
-                  : 'Save Changes'}
+                  ? t('createOrganization')
+                  : t('saveChanges')}
             </Button>
           </DialogFooter>
         </form>

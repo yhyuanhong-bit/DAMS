@@ -37,5 +37,13 @@
   "loadingAssetData": "Loading asset data...",
   "searchPlaceholder": "Search servers, data centers, orgs, dictionary...",
   "noSearchResults": "No results found",
-  "searchAllAssets": "Type to search across all assets"
+  "searchAllAssets": "Type to search across all assets",
+  "toggleSidebar": "Toggle sidebar",
+  "openMenu": "Open menu",
+  "switchLanguage": "Switch language",
+  "notifications": "Notifications",
+  "anomalyDetected": "Anomaly Detected",
+  "aliasApproved": "Alias Approved",
+  "importComplete": "Import Complete",
+  "systemUpdate": "System Update"
 }

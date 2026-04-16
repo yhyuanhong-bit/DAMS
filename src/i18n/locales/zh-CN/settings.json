@@ -40,5 +40,8 @@
   "version": "版本",
   "database": "数据库",
   "lastBackup": "最近备份",
-  "totalUsers": "用户总数"
+  "totalUsers": "用户总数",
+  "configSaved": "配置已保存",
+  "noChanges": "无更改",
+  "noRbacChanges": "无 RBAC 更改需要保存"
 }

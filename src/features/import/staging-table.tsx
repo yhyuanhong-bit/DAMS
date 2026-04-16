@@ -101,13 +101,13 @@ export function StagingTable({ rows, batchId }: StagingTableProps) {
             type="button"
             onClick={() => {
               const csvRows = rows.map((r) => ({
-                'Asset ID': r.assetId,
+                [t('exportColAssetId')]: r.assetId,
                 Type: r.type,
                 Location: r.location,
-                'Source Alias': r.sourceAlias,
+                [t('exportColSourceAlias')]: r.sourceAlias,
                 Status: r.status,
-                'Corrected Value': r.correctedAlias ?? '',
-                'Match Confidence': r.matchPercent != null ? `${r.matchPercent}%` : '',
+                [t('exportColCorrectedValue')]: r.correctedAlias ?? '',
+                [t('exportColMatchConfidence')]: r.matchPercent != null ? `${r.matchPercent}%` : '',
               }))
               exportToCSV(csvRows, `GIDC-Import-Log-${todayStamp()}`)
             }}

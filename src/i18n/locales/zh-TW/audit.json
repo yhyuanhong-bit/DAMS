@@ -17,5 +17,22 @@
   "dateTo": "結束日期",
   "clearFilters": "清除",
   "showingEntries": "顯示第 {{from}}-{{to}} 筆，共 {{total}} 筆",
-  "action": "操作"
+  "action": "操作",
+  "allEntities": "所有實體",
+  "entityServer": "伺服器",
+  "entityImport": "匯入",
+  "entityDictionary": "字典",
+  "entityAliasRequest": "別名申請",
+  "entityDataCenter": "機房",
+  "entityOrganization": "組織",
+  "entityUser": "使用者",
+  "allActions": "所有操作",
+  "actionCreate": "建立",
+  "actionUpdate": "更新",
+  "actionDelete": "刪除",
+  "actionApprove": "核准",
+  "actionReject": "拒絕",
+  "actionImport": "匯入",
+  "actionCommit": "提交",
+  "actionLogin": "登入"
 }

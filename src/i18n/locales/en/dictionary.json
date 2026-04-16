@@ -21,5 +21,20 @@
   "punctuationVariance": "Punctuation Variance",
   "auditTimeline": "Audit Timeline",
   "integrityScore": "Integrity Score",
-  "manualMapping": "Manual Mapping"
+  "manualMapping": "Manual Mapping",
+  "approveTooltip": "Approve",
+  "editTooltip": "Edit",
+  "rejectTooltip": "Reject",
+  "newDictionaryEntry": "New Dictionary Entry",
+  "editEntry": "Edit {{name}}",
+  "createEntry": "Create Entry",
+  "saveChanges": "Save Changes",
+  "saving": "Saving...",
+  "errorCategoryRequired": "Category is required",
+  "errorStandardRequired": "Standard value is required",
+  "categoryCountry": "Country",
+  "categoryBrand": "Brand",
+  "categoryDepartment": "Department",
+  "categoryStatus": "Status",
+  "categoryUnit": "Unit"
 }

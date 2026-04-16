@@ -17,5 +17,22 @@
   "dateTo": "To",
   "clearFilters": "Clear",
   "showingEntries": "Showing {{from}}-{{to}} of {{total}} entries",
-  "action": "Action"
+  "action": "Action",
+  "allEntities": "All Entities",
+  "entityServer": "Server",
+  "entityImport": "Import",
+  "entityDictionary": "Dictionary",
+  "entityAliasRequest": "Alias Request",
+  "entityDataCenter": "Data Center",
+  "entityOrganization": "Organization",
+  "entityUser": "User",
+  "allActions": "All Actions",
+  "actionCreate": "Create",
+  "actionUpdate": "Update",
+  "actionDelete": "Delete",
+  "actionApprove": "Approve",
+  "actionReject": "Reject",
+  "actionImport": "Import",
+  "actionCommit": "Commit",
+  "actionLogin": "Login"
 }

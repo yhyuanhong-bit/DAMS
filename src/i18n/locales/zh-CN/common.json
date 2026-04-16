@@ -37,5 +37,13 @@
   "loadingAssetData": "加载资产数据中...",
   "searchPlaceholder": "搜索服务器、机房、组织、数据字典...",
   "noSearchResults": "未找到结果",
-  "searchAllAssets": "输入以搜索所有资产"
+  "searchAllAssets": "输入以搜索所有资产",
+  "toggleSidebar": "切换侧边栏",
+  "openMenu": "打开菜单",
+  "switchLanguage": "切换语言",
+  "notifications": "通知",
+  "anomalyDetected": "检测到异常",
+  "aliasApproved": "别名已批准",
+  "importComplete": "导入完成",
+  "systemUpdate": "系统更新"
 }

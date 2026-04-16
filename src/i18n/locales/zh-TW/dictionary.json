@@ -21,5 +21,20 @@
   "punctuationVariance": "標點符號差異",
   "auditTimeline": "稽核時間軸",
   "integrityScore": "完整性分數",
-  "manualMapping": "手動對應"
+  "manualMapping": "手動對應",
+  "approveTooltip": "核准",
+  "editTooltip": "編輯",
+  "rejectTooltip": "拒絕",
+  "newDictionaryEntry": "新增字典項目",
+  "editEntry": "編輯 {{name}}",
+  "createEntry": "建立項目",
+  "saveChanges": "儲存變更",
+  "saving": "儲存中...",
+  "errorCategoryRequired": "類別為必填",
+  "errorStandardRequired": "標準值為必填",
+  "categoryCountry": "國家",
+  "categoryBrand": "品牌",
+  "categoryDepartment": "部門",
+  "categoryStatus": "狀態",
+  "categoryUnit": "單位"
 }
