@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { Server } from '@/types'
 
@@ -29,9 +30,12 @@ export function GeolocationCard({ server }: GeolocationCardProps) {
         <p className="text-[10px] font-bold text-[var(--color-primary-container)] uppercase tracking-widest mb-2">
           {t('geolocation')}
         </p>
-        <p className="text-2xl font-headline font-bold text-[var(--color-on-surface)] tracking-tighter">
+        <Link
+          to="/data-centers"
+          className="text-2xl font-headline font-bold text-[var(--color-on-surface)] tracking-tighter hover:text-[var(--color-primary)] transition-colors"
+        >
           {dcName}
-        </p>
+        </Link>
         <p className="text-xs text-[var(--color-outline)] mt-1">
           {dcLocation} {dcBuilding ? `-- ${dcBuilding}` : ''} {dcFloor ? `-- ${dcFloor}` : ''}
         </p>

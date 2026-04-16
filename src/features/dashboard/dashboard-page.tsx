@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
 import { KpiCards } from './kpi-cards'
+import { PendingActions } from './pending-actions'
 import { WorldMap } from './world-map'
 import { AnomalyChart } from './anomaly-chart'
 import { RecentImportsTable } from './recent-imports-table'
@@ -57,6 +58,8 @@ export function DashboardPage() {
   return (
     <div className="p-8 space-y-8 max-w-[1600px]">
       <KpiCards stats={stats} />
+
+      <PendingActions />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <WorldMap />

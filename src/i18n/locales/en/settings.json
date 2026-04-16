@@ -29,5 +29,16 @@
   "siteManager": "Site Manager",
   "auditCompliance": "Audit Compliance",
   "inventoryOp": "Inventory Op",
-  "guestViewer": "Guest Viewer"
+  "guestViewer": "Guest Viewer",
+  "systemConfiguration": "System Configuration",
+  "settingsDescriptionNew": "Manage RBAC permissions, view system information, and access organizational and dictionary management tools.",
+  "orgManagement": "Organization Management",
+  "orgManagementDesc": "Manage organizational hierarchy, groups, and business units.",
+  "dictManagement": "Dictionary Management",
+  "dictManagementDesc": "Manage brand mappings, alias dictionary, and fuzzy match rules.",
+  "systemInfo": "System Info",
+  "version": "Version",
+  "database": "Database",
+  "lastBackup": "Last Backup",
+  "totalUsers": "Total Users"
 }

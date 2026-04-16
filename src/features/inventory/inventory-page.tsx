@@ -1,3 +1,4 @@
+import { useState, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearch, useNavigate } from '@tanstack/react-router'
 import { api } from '@/lib/api'
@@ -6,6 +7,7 @@ import { InventoryFilters } from './inventory-filters'
 import { InventoryTable } from './inventory-table'
 import { PaginationBar } from './pagination-bar'
 import { TelemetrySummary } from './telemetry-summary'
+import { BulkActionBar } from './bulk-action-bar'
 import type { Server, PaginatedResponse } from '@/types'
 
 interface InventorySearch {
@@ -16,11 +18,13 @@ interface InventorySearch {
   readonly search?: string
   readonly sort?: string
   readonly order?: 'asc' | 'desc'
+  readonly stale?: string
 }
 
 export function InventoryPage() {
   const search = useSearch({ from: '/_app/inventory/' }) as InventorySearch
   const navigate = useNavigate()
+  const [selectedSNs, setSelectedSNs] = useState<Set<string>>(new Set())
 
   const page = search.page ?? 1
   const status = search.status ?? null
@@ -29,6 +33,7 @@ export function InventoryPage() {
   const searchTerm = search.search ?? null
   const sort = search.sort ?? null
   const order = search.order ?? null
+  const stale = search.stale ?? null
 
   const updateSearch = (updates: Partial<InventorySearch>) => {
     navigate({
@@ -42,7 +47,7 @@ export function InventoryPage() {
   }
 
   const { data } = useQuery({
-    queryKey: ['servers', page, status, org, dc, searchTerm, sort, order],
+    queryKey: ['servers', page, status, org, dc, searchTerm, sort, order, stale],
     queryFn: () => {
       const params = new URLSearchParams()
       params.set('page', String(page))
@@ -53,12 +58,49 @@ export function InventoryPage() {
       if (searchTerm) params.set('search', searchTerm)
       if (sort) params.set('sort', sort)
       if (order) params.set('order', order)
+      if (stale) params.set('stale', stale)
       return api.get<{ success: boolean } & PaginatedResponse<Server>>(`/api/servers?${params.toString()}`)
     },
   })
 
   const servers = (data?.data ?? []) as readonly Server[]
   const meta = data?.meta ?? { total: 0, page: 1, limit: 10, totalPages: 1 }
+
+  const handleToggleSelect = useCallback((sn: string) => {
+    setSelectedSNs((prev) => {
+      const next = new Set(prev)
+      if (next.has(sn)) {
+        next.delete(sn)
+      } else {
+        next.add(sn)
+      }
+      return next
+    })
+  }, [])
+
+  const handleToggleSelectAll = useCallback(() => {
+    setSelectedSNs((prev) => {
+      const allOnPage = servers.every((s) => prev.has(s.sn))
+      if (allOnPage) {
+        // Deselect all on current page
+        const next = new Set(prev)
+        for (const s of servers) {
+          next.delete(s.sn)
+        }
+        return next
+      }
+      // Select all on current page
+      const next = new Set(prev)
+      for (const s of servers) {
+        next.add(s.sn)
+      }
+      return next
+    })
+  }, [servers])
+
+  const handleClearSelection = useCallback(() => {
+    setSelectedSNs(new Set())
+  }, [])
 
   return (
     <div className="p-8 space-y-8">
@@ -69,13 +111,18 @@ export function InventoryPage() {
           selectedOrg={org}
           selectedStatus={status}
           selectedDc={dc}
+          stale={stale === 'true'}
           onOrgChange={(v) => updateSearch({ org: v ?? undefined })}
           onStatusChange={(v) => updateSearch({ status: v ?? undefined })}
           onDcChange={(v) => updateSearch({ dc: v ?? undefined })}
-          onClear={() => updateSearch({ org: undefined, status: undefined, dc: undefined })}
+          onStaleChange={(v) => updateSearch({ stale: v ? 'true' : undefined })}
+          onClear={() => updateSearch({ org: undefined, status: undefined, dc: undefined, stale: undefined })}
         />
 
-        <div className="col-span-9">
+        <div className="col-span-9 space-y-0">
+          {selectedSNs.size > 0 ? (
+            <BulkActionBar selectedSNs={selectedSNs} onClear={handleClearSelection} />
+          ) : null}
           <InventoryTable
             servers={servers}
             sort={sort}
@@ -91,6 +138,9 @@ export function InventoryPage() {
                 updateSearch({ sort: col, order: 'asc', page: 1 })
               }
             }}
+            selectedSNs={selectedSNs}
+            onToggleSelect={handleToggleSelect}
+            onToggleSelectAll={handleToggleSelectAll}
           />
           <PaginationBar
             currentPage={meta.page}

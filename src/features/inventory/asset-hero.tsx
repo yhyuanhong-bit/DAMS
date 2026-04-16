@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { ServerFormDialog } from './server-form-dialog'
@@ -41,10 +42,15 @@ export function AssetHero({ server }: AssetHeroProps) {
     <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-12">
       <div>
         <div className="flex items-center gap-3 mb-2">
-          <Badge variant="operational">NODE-{server.businessGroup}</Badge>
-          <span className="text-[10px] border border-[var(--color-outline-variant)] text-[var(--color-outline-variant)] px-2 py-0.5 font-bold tracking-widest uppercase">
+          <Link to="/organizations" className="hover:opacity-80 transition-opacity">
+            <Badge variant="operational">NODE-{server.businessGroup}</Badge>
+          </Link>
+          <Link
+            to="/data-centers"
+            className="text-[10px] border border-[var(--color-outline-variant)] text-[var(--color-outline-variant)] px-2 py-0.5 font-bold tracking-widest uppercase hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
+          >
             {server.dataCenter?.name ?? 'N/A'}
-          </span>
+          </Link>
         </div>
         <h1 className="text-5xl font-headline font-bold tracking-tighter text-[var(--color-on-surface)] flex items-center gap-4">
           {server.sn}

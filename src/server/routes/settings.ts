@@ -1,5 +1,7 @@
 import { Hono } from 'hono'
+import { prisma } from '../db.js'
 import { authMiddleware, getUser } from '../middleware.js'
+import { requirePermission } from '../lib/rbac.js'
 
 const RBAC_MATRIX: Record<string, Record<string, readonly string[]>> = {
   central_admin: {
@@ -59,15 +61,22 @@ settings.get('/rbac', (c) => {
   return c.json({ success: true, data: rbacMatrix })
 })
 
-settings.put('/rbac', async (c) => {
-  const { role } = getUser(c)
-
-  if (role !== 'central_admin') {
-    return c.json({ success: false, error: 'Only central_admin can update RBAC' }, 403)
-  }
-
+settings.put('/rbac', requirePermission('canEditRbac'), async (c) => {
+  const { userId } = getUser(c)
   const body = await c.req.json()
+
+  const before = { ...rbacMatrix }
   rbacMatrix = { ...rbacMatrix, ...body }
+
+  await prisma.auditLog.create({
+    data: {
+      action: 'update',
+      entity: 'rbac',
+      actor: userId,
+      detail: 'Updated RBAC matrix configuration',
+      metadata: { before, after: rbacMatrix },
+    },
+  })
 
   return c.json({ success: true, data: rbacMatrix })
 })

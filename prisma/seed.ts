@@ -224,8 +224,8 @@ async function main() {
   // ─── Dictionary ───
   const dictEntries = [
     // Brands
-    { category: "Brand", standardVal: "Dell", aliasVals: ["DELL", "Dell Inc.", "Dell Technologies", "戴爾"] },
-    { category: "Brand", standardVal: "HP", aliasVals: ["HPE", "Hewlett Packard", "Hewlett-Packard", "惠普"] },
+    { category: "Brand", standardVal: "Dell", aliasVals: ["DELL", "Dell Inc.", "Dell Inc", "dell inc", "Dell Technologies", "戴爾"] },
+    { category: "Brand", standardVal: "HP", aliasVals: ["HPE", "hp", "Hewlett Packard", "Hewlett-Packard", "HP Inc", "HP Inc.", "惠普"] },
     { category: "Brand", standardVal: "Cisco", aliasVals: ["CISCO", "Cisco Systems", "思科"] },
     { category: "Brand", standardVal: "IBM", aliasVals: ["ibm", "IBM Corp", "國際商業機器"] },
     { category: "Brand", standardVal: "Lenovo", aliasVals: ["LENOVO", "Lenovo Group", "聯想"] },
@@ -355,9 +355,9 @@ async function main() {
   const eventTypes = ["procurement", "deployment", "maintenance", "firmware_update", "migration", "audit"];
   const actors = ["admin", "operator", "subadmin", "system"];
 
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < serverRecords.length; i++) {
     const serverSn = serverRecords[i].sn;
-    const numEvents = 4 + (i % 3); // 4-6 events per server
+    const numEvents = 3 + (i % 4); // 3-6 events per server
     for (let j = 0; j < numEvents; j++) {
       lifecycleData.push({
         serverId: serverSn,

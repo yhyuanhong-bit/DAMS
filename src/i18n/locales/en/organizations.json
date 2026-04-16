@@ -20,5 +20,6 @@
   "addSubUnit": "Add Sub-Unit",
   "transferAssetOwnership": "Transfer Asset Ownership",
   "editUnitMetadata": "Edit Unit Metadata",
-  "decommissionNode": "Decommission Node"
+  "decommissionNode": "Decommission Node",
+  "viewServers": "View Servers"
 }

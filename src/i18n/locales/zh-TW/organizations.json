@@ -20,5 +20,6 @@
   "addSubUnit": "新增子單位",
   "transferAssetOwnership": "轉移資產所有權",
   "editUnitMetadata": "編輯單位資料",
-  "decommissionNode": "除役節點"
+  "decommissionNode": "除役節點",
+  "viewServers": "檢視伺服器"
 }

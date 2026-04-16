@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { OrgFormDialog } from './org-form-dialog'
 import { api } from '@/lib/api'
@@ -101,7 +102,13 @@ export function OrgDetailPanel({
           </div>
           <div className="flex justify-between items-center py-2 border-b border-outline-variant/20">
             <span className="text-xs text-outline uppercase">{t('inventoryCount')}</span>
-            <span className="text-sm font-mono font-bold">{inventoryCount}</span>
+            <Link
+              to="/inventory"
+              search={{ org: orgNode?.code }}
+              className="text-sm font-mono font-bold text-primary hover:underline"
+            >
+              {inventoryCount}
+            </Link>
           </div>
           <div className="flex justify-between items-center py-2 border-b border-outline-variant/20">
             <span className="text-xs text-outline uppercase">{t('primaryRegion')}</span>
@@ -151,6 +158,16 @@ export function OrgDetailPanel({
             <span>{t('addSubUnit')}</span>
             <span className="material-symbols-outlined text-sm">add_box</span>
           </button>
+        )}
+        {orgNode && (
+          <Link
+            to="/inventory"
+            search={{ org: orgNode.code }}
+            className="w-full flex items-center justify-between px-4 py-3 border border-outline text-outline font-bold text-xs uppercase tracking-tighter hover:bg-primary hover:text-on-primary transition-all"
+          >
+            <span>{t('viewServers')}</span>
+            <span className="material-symbols-outlined text-sm">dns</span>
+          </Link>
         )}
         <button
           type="button"

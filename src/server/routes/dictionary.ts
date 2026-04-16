@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { prisma } from '../db.js'
 import { authMiddleware, getUser } from '../middleware.js'
+import { requirePermission } from '../lib/rbac.js'
 import { clearFuseCache } from '../lib/normalization.js'
 
 const dictionary = new Hono()
@@ -20,7 +21,7 @@ dictionary.get('/', async (c) => {
   return c.json({ success: true, data: entries })
 })
 
-dictionary.post('/', async (c) => {
+dictionary.post('/', requirePermission('canEditDictionary'), async (c) => {
   const { userId } = getUser(c)
   const body = await c.req.json()
 
@@ -46,13 +47,14 @@ dictionary.post('/', async (c) => {
       entityId: entry.id,
       actor: userId,
       detail: `Created dictionary entry: ${entry.category}/${entry.standardVal}`,
+      metadata: { category: entry.category, standardVal: entry.standardVal, aliasVals: entry.aliasVals },
     },
   })
 
   return c.json({ success: true, data: entry }, 201)
 })
 
-dictionary.put('/:id', async (c) => {
+dictionary.put('/:id', requirePermission('canEditDictionary'), async (c) => {
   const id = c.req.param('id')
   const { userId } = getUser(c)
   const body = await c.req.json()
@@ -80,6 +82,10 @@ dictionary.put('/:id', async (c) => {
       entityId: entry.id,
       actor: userId,
       detail: `Updated dictionary entry: ${entry.category}/${entry.standardVal}`,
+      metadata: {
+        before: { standardVal: existing.standardVal, aliasVals: existing.aliasVals },
+        after: { standardVal: entry.standardVal, aliasVals: entry.aliasVals },
+      },
     },
   })
 
@@ -99,6 +105,7 @@ dictionary.get('/requests', async (c) => {
 })
 
 dictionary.post('/requests', async (c) => {
+  const { userId } = getUser(c)
   const body = await c.req.json()
 
   if (!body.proposedAlias || !body.targetStandard) {
@@ -116,10 +123,20 @@ dictionary.post('/requests', async (c) => {
     },
   })
 
+  await prisma.auditLog.create({
+    data: {
+      action: 'create',
+      entity: 'alias_request',
+      entityId: request.id,
+      actor: userId,
+      detail: `New alias request: "${request.proposedAlias}" -> "${request.targetStandard}"`,
+    },
+  })
+
   return c.json({ success: true, data: request }, 201)
 })
 
-dictionary.put('/requests/:id', async (c) => {
+dictionary.put('/requests/:id', requirePermission('canApproveAliases'), async (c) => {
   const id = c.req.param('id')
   const { userId } = getUser(c)
   const body = await c.req.json()
@@ -152,7 +169,6 @@ dictionary.put('/requests/:id', async (c) => {
         where: { id: dictEntry.id },
         data: { aliasVals: updatedAliases },
       })
-      // Clear fuzzy match cache so the new alias is picked up immediately
       clearFuseCache()
     }
   }
@@ -160,10 +176,11 @@ dictionary.put('/requests/:id', async (c) => {
   await prisma.auditLog.create({
     data: {
       action: body.status === 'approved' ? 'approve' : 'reject',
-      entity: 'dictionary',
+      entity: 'alias_request',
       entityId: request.id,
       actor: userId,
       detail: `${body.status === 'approved' ? 'Approved' : 'Rejected'} alias: "${existing.proposedAlias}" -> "${existing.targetStandard}"`,
+      metadata: { proposedAlias: existing.proposedAlias, targetStandard: existing.targetStandard, decision: body.status },
     },
   })
 
@@ -172,7 +189,7 @@ dictionary.put('/requests/:id', async (c) => {
 
 dictionary.get('/audit-log', async (c) => {
   const logs = await prisma.auditLog.findMany({
-    where: { entity: 'dictionary' },
+    where: { entity: { in: ['dictionary', 'alias_request'] } },
     orderBy: { createdAt: 'desc' },
     take: 100,
   })

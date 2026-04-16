@@ -43,5 +43,10 @@
   "subsidiaryDistribution": "子公司分布",
   "organization": "组织",
   "servers": "服务器",
-  "share": "占比"
+  "share": "占比",
+  "pendingActions": "待处理事项",
+  "pendingAliasApprovals": "Alias 待审批",
+  "importActionRequired": "导入待处理",
+  "staleAssets": "过期资产",
+  "activeImports": "进行中导入"
 }

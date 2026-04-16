@@ -1,41 +1,33 @@
 import { useState, useCallback, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { Link } from '@tanstack/react-router'
 import { api } from '@/lib/api'
 import { exportToJSON, todayStamp } from '@/lib/export'
-import { OrgTreeEditor } from './org-tree-editor'
-import { MappingDictionary } from './mapping-dictionary'
-import { AliasSuggestions } from './alias-suggestions'
 import { RbacMatrix } from './rbac-matrix'
 import { useAuthStore } from '@/stores/auth-store'
 import { useNotificationStore } from '@/stores/notification-store'
 import { isAdmin } from '@/lib/permissions'
-import type { OrgNode, DictEntry, AliasRequest, RbacMatrix as RbacMatrixType, UserRole } from '@/types'
+import type { OrgNode, DictEntry, RbacMatrix as RbacMatrixType, UserRole, DashboardStats } from '@/types'
 
 type AccessLevel = 'full' | 'read' | 'none'
 
-interface TreeNode {
-  readonly id: string
-  readonly name: string
-  readonly icon: string
-  readonly expanded?: boolean
-  readonly active?: boolean
-  readonly children?: readonly TreeNode[]
+const ROLE_KEY_TO_MATRIX_KEY: Record<string, string> = {
+  systemAdmin: 'central_admin',
+  siteManager: 'subgroup_admin',
+  auditCompliance: 'audit_compliance',
+  inventoryOp: 'inventory_operator',
+  guestViewer: 'guest_viewer',
 }
 
-function orgToTreeNode(node: OrgNode, depth: number): TreeNode {
-  const iconMap: Record<string, string> = {
-    Group: 'corporate_fare',
-    SubGroup: 'hub',
-    BG: 'business_center',
-    BU: 'domain',
-  }
-  return {
-    id: node.id,
-    name: node.name,
-    icon: iconMap[node.level] ?? 'folder',
-    expanded: depth < 2,
-    children: node.children?.map((c) => orgToTreeNode(c, depth + 1)),
+function accessToActions(level: AccessLevel): readonly string[] {
+  switch (level) {
+    case 'full':
+      return ['create', 'read', 'update', 'delete']
+    case 'read':
+      return ['read']
+    case 'none':
+      return []
   }
 }
 
@@ -68,25 +60,6 @@ function rbacToRows(matrix: RbacMatrixType): readonly {
   }))
 }
 
-const ROLE_KEY_TO_MATRIX_KEY: Record<string, string> = {
-  systemAdmin: 'central_admin',
-  siteManager: 'subgroup_admin',
-  auditCompliance: 'audit_compliance',
-  inventoryOp: 'inventory_operator',
-  guestViewer: 'guest_viewer',
-}
-
-function accessToActions(level: AccessLevel): readonly string[] {
-  switch (level) {
-    case 'full':
-      return ['create', 'read', 'update', 'delete']
-    case 'read':
-      return ['read']
-    case 'none':
-      return []
-  }
-}
-
 export function SettingsPage() {
   const { t } = useTranslation('settings')
   const queryClient = useQueryClient()
@@ -102,24 +75,14 @@ export function SettingsPage() {
     rbacChangesRef.current = changes
   }, [])
 
-  const { data: orgData } = useQuery({
-    queryKey: ['settings', 'organizations'],
-    queryFn: () => api.get<{ success: boolean; data: readonly OrgNode[] }>('/api/organizations'),
-  })
-
-  const { data: dictData } = useQuery({
-    queryKey: ['settings', 'dictionary'],
-    queryFn: () => api.get<{ success: boolean; data: readonly DictEntry[] }>('/api/dictionary'),
-  })
-
-  const { data: requestsData } = useQuery({
-    queryKey: ['settings', 'requests'],
-    queryFn: () => api.get<{ success: boolean; data: readonly AliasRequest[] }>('/api/dictionary/requests'),
-  })
-
   const { data: rbacData } = useQuery({
     queryKey: ['settings', 'rbac'],
     queryFn: () => api.get<{ success: boolean; data: RbacMatrixType }>('/api/settings/rbac'),
+  })
+
+  const { data: statsData } = useQuery({
+    queryKey: ['dashboard', 'stats'],
+    queryFn: () => api.get<{ success: boolean; data: DashboardStats }>('/api/dashboard/stats'),
   })
 
   const saveRbacMutation = useMutation({
@@ -178,37 +141,11 @@ export function SettingsPage() {
     saveRbacMutation.mutate(updatedMatrix as RbacMatrixType)
   }, [rbacData, saveRbacMutation, addNotification])
 
-  const orgNodes = orgData?.data ?? []
-  const dictEntries = dictData?.data ?? []
-  const requests = requestsData?.data ?? []
   const rbacMatrix = rbacData?.data
-
-  // Convert org tree to settings tree nodes
-  const orgTree = orgNodes.map((node) => orgToTreeNode(node, 0))
-
-  // Convert dict entries to mapping rows
-  const mappings = dictEntries.map((entry) => ({
-    id: entry.id,
-    sourceString: entry.aliasVals.join(', ') || entry.standardVal,
-    canonicalName: entry.standardVal,
-    type: entry.category,
-    autoMap: entry.autoMap,
-  }))
-
-  // Convert pending requests to alias suggestions
-  const aliasSuggestions = requests
-    .filter((r) => r.status === 'pending')
-    .map((r) => ({
-      id: r.id,
-      unmappedImport: r.proposedAlias,
-      confidence: Math.round(r.confidence * 100),
-      suggestedAlias: r.targetStandard,
-    }))
-
-  // Convert RBAC matrix
   const rbacRows = rbacMatrix ? rbacToRows(rbacMatrix) : []
+  const stats = statsData?.data
 
-  const isLoaded = orgData && dictData && requestsData && rbacData
+  const isLoaded = rbacData
   if (!isLoaded) return null
 
   return (
@@ -216,10 +153,10 @@ export function SettingsPage() {
       <div className="mb-10 flex justify-between items-end">
         <div>
           <h1 className="text-4xl font-black font-headline tracking-tighter text-on-surface uppercase">
-            {t('dictionaryOrganization')}
+            {t('systemConfiguration')}
           </h1>
           <p className="text-outline mt-2 max-w-2xl font-body text-sm leading-relaxed">
-            {t('settingsDescription')}
+            {t('settingsDescriptionNew')}
           </p>
         </div>
         {isAdminUser ? (
@@ -268,11 +205,95 @@ export function SettingsPage() {
           </div>
         )}
       </div>
+
+      {/* Quick Navigation Cards */}
+      <div className="grid grid-cols-12 gap-6 mb-8">
+        <Link
+          to="/organizations"
+          className="col-span-6 group bg-[var(--color-surface-low)] border border-[var(--color-outline-variant)]/15 hover:border-[var(--color-primary)]/40 transition-all p-6 flex items-center gap-6"
+        >
+          <div className="w-14 h-14 bg-[var(--color-primary-container)]/15 flex items-center justify-center">
+            <span className="material-symbols-outlined text-3xl text-[var(--color-primary)]">corporate_fare</span>
+          </div>
+          <div className="flex-1">
+            <h3 className="text-sm font-bold font-headline uppercase tracking-wider text-[var(--color-on-surface)] group-hover:text-[var(--color-primary)] transition-colors">
+              {t('orgManagement')}
+            </h3>
+            <p className="text-xs text-[var(--color-outline)] mt-1">
+              {t('orgManagementDesc')}
+            </p>
+          </div>
+          <span className="material-symbols-outlined text-[var(--color-outline)] group-hover:text-[var(--color-primary)] group-hover:translate-x-1 transition-all">
+            arrow_forward
+          </span>
+        </Link>
+
+        <Link
+          to="/dictionary"
+          className="col-span-6 group bg-[var(--color-surface-low)] border border-[var(--color-outline-variant)]/15 hover:border-[var(--color-primary)]/40 transition-all p-6 flex items-center gap-6"
+        >
+          <div className="w-14 h-14 bg-[var(--color-secondary-container)]/15 flex items-center justify-center">
+            <span className="material-symbols-outlined text-3xl text-[var(--color-secondary)]">menu_book</span>
+          </div>
+          <div className="flex-1">
+            <h3 className="text-sm font-bold font-headline uppercase tracking-wider text-[var(--color-on-surface)] group-hover:text-[var(--color-primary)] transition-colors">
+              {t('dictManagement')}
+            </h3>
+            <p className="text-xs text-[var(--color-outline)] mt-1">
+              {t('dictManagementDesc')}
+            </p>
+          </div>
+          <span className="material-symbols-outlined text-[var(--color-outline)] group-hover:text-[var(--color-primary)] group-hover:translate-x-1 transition-all">
+            arrow_forward
+          </span>
+        </Link>
+      </div>
+
       <div className="grid grid-cols-12 gap-6 pb-12">
-        <OrgTreeEditor nodes={orgTree} />
-        <MappingDictionary mappings={mappings} />
-        <AliasSuggestions suggestions={aliasSuggestions} />
+        {/* RBAC Matrix */}
         <RbacMatrix rows={rbacRows} isAdmin={isAdminUser} onChanges={handleRbacChanges} />
+
+        {/* System Info Card */}
+        <div className="col-span-12 bg-[var(--color-surface-low)] border-t-2 border-[var(--color-secondary)]">
+          <div className="p-8">
+            <div className="flex items-center gap-3 mb-6">
+              <span className="material-symbols-outlined text-[var(--color-secondary)] text-xl">info</span>
+              <h2 className="font-headline font-bold text-xl tracking-tighter uppercase text-on-surface">
+                {t('systemInfo')}
+              </h2>
+            </div>
+            <div className="grid grid-cols-4 gap-6">
+              <div className="space-y-1">
+                <span className="text-[10px] font-bold font-headline tracking-widest text-[var(--color-outline)] uppercase">
+                  {t('version')}
+                </span>
+                <p className="text-sm font-mono text-[var(--color-on-surface)]">TITAN V2.0.4</p>
+              </div>
+              <div className="space-y-1">
+                <span className="text-[10px] font-bold font-headline tracking-widest text-[var(--color-outline)] uppercase">
+                  {t('database')}
+                </span>
+                <p className="text-sm font-mono text-[var(--color-on-surface)]">PostgreSQL 16</p>
+              </div>
+              <div className="space-y-1">
+                <span className="text-[10px] font-bold font-headline tracking-widest text-[var(--color-outline)] uppercase">
+                  {t('lastBackup')}
+                </span>
+                <p className="text-sm font-mono text-[var(--color-on-surface)]">
+                  {new Date().toISOString().split('T')[0]} 08:00
+                </p>
+              </div>
+              <div className="space-y-1">
+                <span className="text-[10px] font-bold font-headline tracking-widest text-[var(--color-outline)] uppercase">
+                  {t('totalUsers')}
+                </span>
+                <p className="text-sm font-mono text-[var(--color-on-surface)]">
+                  {stats?.totalUsers ?? 5}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )

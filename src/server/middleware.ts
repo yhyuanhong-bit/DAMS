@@ -1,9 +1,11 @@
 import type { Context, Next } from 'hono'
 import { verifyToken } from './auth.js'
+import { prisma } from './db.js'
 
 interface AuthUser {
   readonly userId: string
   readonly role: string
+  readonly orgCode: string
 }
 
 export async function authMiddleware(c: Context, next: Next): Promise<Response | void> {
@@ -20,7 +22,17 @@ export async function authMiddleware(c: Context, next: Next): Promise<Response |
     return c.json({ success: false, error: 'Invalid or expired token' }, 401)
   }
 
-  c.set('user', { userId: payload.userId, role: payload.role } satisfies AuthUser)
+  // Fetch orgCode from database for scope filtering
+  const user = await prisma.user.findUnique({
+    where: { id: payload.userId },
+    select: { orgCode: true },
+  })
+
+  c.set('user', {
+    userId: payload.userId,
+    role: payload.role,
+    orgCode: user?.orgCode ?? '',
+  } satisfies AuthUser)
   await next()
 }
 

@@ -17,6 +17,7 @@ servers.get('/', async (c) => {
   const org = c.req.query('org')
   const dc = c.req.query('dc')
   const search = c.req.query('search')
+  const stale = c.req.query('stale')
   const sort = c.req.query('sort') ?? 'createdAt'
   const order = c.req.query('order') === 'asc' ? 'asc' : 'desc'
 
@@ -51,6 +52,15 @@ servers.get('/', async (c) => {
     }
     where.AND = [...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []), searchFilter]
   }
+  if (stale === 'true') {
+    const ninetyDaysAgo = new Date()
+    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+    const staleFilter: Prisma.ServerWhereInput = {
+      updatedAt: { lt: ninetyDaysAgo },
+      status: { not: 'decommissioned' },
+    }
+    where.AND = [...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []), staleFilter]
+  }
 
   // For restricted scope, cap results
   const perms = getPermissions(user.role)
@@ -83,6 +93,23 @@ servers.get('/', async (c) => {
       totalPages: Math.ceil(total / effectivePageSize),
     },
   })
+})
+
+servers.get('/stale', async (c) => {
+  const user = getUser(c)
+  const scopeFilter = await serverScopeFilter(user)
+  const ninetyDaysAgo = new Date()
+  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+
+  const count = await prisma.server.count({
+    where: {
+      ...scopeFilter,
+      updatedAt: { lt: ninetyDaysAgo },
+      status: { not: 'decommissioned' },
+    },
+  })
+
+  return c.json({ success: true, data: { count } })
 })
 
 servers.get('/:id', async (c) => {
@@ -182,6 +209,130 @@ servers.post('/', requirePermission('canEditServers'), async (c) => {
   return c.json({ success: true, data: server }, 201)
 })
 
+servers.put('/bulk-status', requirePermission('canEditServers'), async (c) => {
+  const user = getUser(c)
+  const body = await c.req.json()
+  const { sns, status } = body
+
+  if (!Array.isArray(sns) || sns.length === 0 || !status) {
+    return c.json({ success: false, error: 'Missing required fields: sns (array), status' }, 400)
+  }
+
+  const allowedStatuses = ['active', 'standby', 'down', 'staging', 'maintenance']
+  if (!allowedStatuses.includes(status)) {
+    return c.json({ success: false, error: `Invalid status. Allowed: ${allowedStatuses.join(', ')}` }, 400)
+  }
+
+  const scopeFilter = await serverScopeFilter(user)
+  const scopeWhere: Prisma.ServerWhereInput = {
+    sn: { in: sns },
+    ...scopeFilter,
+  }
+
+  const result = await prisma.server.updateMany({
+    where: scopeWhere,
+    data: { status, lastModifiedBy: user.userId },
+  })
+
+  await prisma.auditLog.create({
+    data: {
+      action: 'bulk_status',
+      entity: 'server',
+      entityId: null,
+      actor: user.userId,
+      detail: `Changed status of ${result.count} servers to ${status}`,
+      metadata: { sns, status, updated: result.count },
+    },
+  })
+
+  return c.json({ success: true, data: { updated: result.count } })
+})
+
+servers.put('/bulk-transfer', requirePermission('canEditServers'), async (c) => {
+  const user = getUser(c)
+  const body = await c.req.json()
+  const { sns, fromOrgCode, toOrgCode } = body
+
+  if (!toOrgCode) {
+    return c.json({ success: false, error: 'Missing required field: toOrgCode' }, 400)
+  }
+
+  const scopeFilter = await serverScopeFilter(user)
+
+  let whereClause: Prisma.ServerWhereInput
+  if (Array.isArray(sns) && sns.length > 0) {
+    whereClause = { sn: { in: sns }, ...scopeFilter }
+  } else if (fromOrgCode) {
+    whereClause = { uploaderUnitCode: fromOrgCode, ...scopeFilter }
+  } else {
+    return c.json({ success: false, error: 'Missing required fields: sns (array) or fromOrgCode' }, 400)
+  }
+
+  const result = await prisma.server.updateMany({
+    where: whereClause,
+    data: { uploaderUnitCode: toOrgCode, lastModifiedBy: user.userId },
+  })
+
+  await prisma.auditLog.create({
+    data: {
+      action: 'bulk_transfer',
+      entity: 'server',
+      entityId: null,
+      actor: user.userId,
+      detail: `Transferred ${result.count} servers to ${toOrgCode}`,
+      metadata: { sns: sns ?? null, fromOrgCode: fromOrgCode ?? null, toOrgCode, transferred: result.count },
+    },
+  })
+
+  return c.json({ success: true, data: { transferred: result.count } })
+})
+
+servers.delete('/bulk', requirePermission('canEditServers'), async (c) => {
+  const user = getUser(c)
+  const body = await c.req.json()
+  const { sns } = body
+
+  if (!Array.isArray(sns) || sns.length === 0) {
+    return c.json({ success: false, error: 'Missing required field: sns (array)' }, 400)
+  }
+
+  const scopeFilter = await serverScopeFilter(user)
+  const scopeWhere: Prisma.ServerWhereInput = {
+    sn: { in: sns },
+    status: { not: 'decommissioned' },
+    ...scopeFilter,
+  }
+
+  const result = await prisma.server.updateMany({
+    where: scopeWhere,
+    data: { status: 'decommissioned', lastModifiedBy: user.userId },
+  })
+
+  for (const sn of sns) {
+    await prisma.lifecycleEvent.create({
+      data: {
+        serverId: sn,
+        event: 'decommission',
+        actor: user.userId,
+        detail: `Server ${sn} bulk decommissioned`,
+      },
+    }).catch(() => { /* skip if server doesn't exist */ })
+  }
+
+  await prisma.auditLog.create({
+    data: {
+      action: 'bulk_decommission',
+      entity: 'server',
+      entityId: null,
+      actor: user.userId,
+      detail: `Bulk decommissioned ${result.count} servers`,
+      metadata: { sns, decommissioned: result.count },
+    },
+  })
+
+  return c.json({ success: true, data: { decommissioned: result.count } })
+})
+
 servers.put('/:id', requirePermission('canEditServers'), async (c) => {
   const id = c.req.param('id')
   const user = getUser(c)
@@ -219,32 +370,32 @@ servers.put('/:id', requirePermission('canEditServers'), async (c) => {
   return c.json({ success: true, data: server })
 })
 
-servers.put('/bulk-transfer', requirePermission('canEditServers'), async (c) => {
+servers.put('/:id/touch', requirePermission('canEditServers'), async (c) => {
+  const id = c.req.param('id')
   const user = getUser(c)
-  const body = await c.req.json()
-  const { fromOrgCode, toOrgCode } = body
 
-  if (!fromOrgCode || !toOrgCode) {
-    return c.json({ success: false, error: 'Missing required fields: fromOrgCode, toOrgCode' }, 400)
+  const existing = await prisma.server.findUnique({ where: { sn: id } })
+  if (!existing) {
+    return c.json({ success: false, error: 'Server not found' }, 404)
   }
 
-  const result = await prisma.server.updateMany({
-    where: { uploaderUnitCode: fromOrgCode },
-    data: { uploaderUnitCode: toOrgCode, lastModifiedBy: user.userId },
+  const server = await prisma.server.update({
+    where: { sn: id },
+    data: { lastModifiedBy: user.userId, updatedAt: new Date() },
   })
 
   await prisma.auditLog.create({
     data: {
-      action: 'bulk_transfer',
+      action: 'touch',
       entity: 'server',
-      entityId: null,
+      entityId: server.sn,
       actor: user.userId,
-      detail: `Transferred ${result.count} servers from ${fromOrgCode} to ${toOrgCode}`,
-      metadata: { fromOrgCode, toOrgCode, transferred: result.count },
+      detail: `Marked server ${server.sn} as current`,
+      metadata: {},
     },
   })
 
-  return c.json({ success: true, data: { transferred: result.count } })
+  return c.json({ success: true, data: server })
 })
 
 servers.delete('/:id', requireRole('central_admin', 'subgroup_admin'), async (c) => {

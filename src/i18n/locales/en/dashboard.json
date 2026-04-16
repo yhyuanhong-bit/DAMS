@@ -43,5 +43,10 @@
   "subsidiaryDistribution": "Subsidiary Distribution",
   "organization": "Organization",
   "servers": "Servers",
-  "share": "Share"
+  "share": "Share",
+  "pendingActions": "Pending Actions",
+  "pendingAliasApprovals": "Alias Pending Approval",
+  "importActionRequired": "Import Action Required",
+  "staleAssets": "Stale Assets",
+  "activeImports": "Active Imports"
 }

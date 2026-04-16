@@ -1,13 +1,19 @@
 import { Hono } from 'hono'
 import { prisma } from '../db.js'
 import { authMiddleware, getUser } from '../middleware.js'
+import { requirePermission } from '../lib/rbac.js'
+import { dataCenterScopeFilter } from '../lib/scope.js'
 
 const dataCenters = new Hono()
 
 dataCenters.use('/*', authMiddleware)
 
 dataCenters.get('/', async (c) => {
+  const user = getUser(c)
+  const scopeFilter = await dataCenterScopeFilter(user)
+
   const dcs = await prisma.dataCenter.findMany({
+    where: scopeFilter,
     include: {
       _count: { select: { servers: true } },
       ownerOrg: { select: { name: true, code: true } },
@@ -49,7 +55,7 @@ dataCenters.get('/:id', async (c) => {
   })
 })
 
-dataCenters.post('/', async (c) => {
+dataCenters.post('/', requirePermission('canEditDataCenters'), async (c) => {
   const { userId } = getUser(c)
   const body = await c.req.json()
 
@@ -79,13 +85,14 @@ dataCenters.post('/', async (c) => {
       entityId: dc.id,
       actor: userId,
       detail: `Created data center ${dc.name}`,
+      metadata: { name: dc.name, location: dc.location, country: dc.country, ownerUnitCode: dc.ownerUnitCode },
     },
   })
 
   return c.json({ success: true, data: dc }, 201)
 })
 
-dataCenters.put('/:id', async (c) => {
+dataCenters.put('/:id', requirePermission('canEditDataCenters'), async (c) => {
   const id = c.req.param('id')
   const { userId } = getUser(c)
   const body = await c.req.json()
@@ -109,6 +116,7 @@ dataCenters.put('/:id', async (c) => {
       entityId: dc.id,
       actor: userId,
       detail: `Updated data center ${dc.name}`,
+      metadata: { before: { name: existing.name, status: existing.status }, after: { name: dc.name, status: dc.status } },
     },
   })
 

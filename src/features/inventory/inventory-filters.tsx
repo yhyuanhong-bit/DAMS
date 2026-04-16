@@ -8,9 +8,11 @@ interface InventoryFiltersProps {
   readonly selectedOrg: string | null
   readonly selectedStatus: string | null
   readonly selectedDc: string | null
+  readonly stale: boolean
   readonly onOrgChange: (org: string | null) => void
   readonly onStatusChange: (status: string | null) => void
   readonly onDcChange: (dc: string | null) => void
+  readonly onStaleChange: (stale: boolean) => void
   readonly onClear: () => void
 }
 
@@ -29,9 +31,11 @@ export function InventoryFilters({
   selectedOrg,
   selectedStatus,
   selectedDc,
+  stale,
   onOrgChange,
   onStatusChange,
   onDcChange,
+  onStaleChange,
   onClear,
 }: InventoryFiltersProps) {
   const { t } = useTranslation('inventory')
@@ -142,6 +146,25 @@ export function InventoryFilters({
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Stale Data Filter */}
+        <div className="space-y-4">
+          <h3 className="text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-secondary)] uppercase">
+            {t('dataFreshness')}
+          </h3>
+          <button
+            onClick={() => onStaleChange(!stale)}
+            className={cn(
+              'w-full text-left px-3 py-2 text-[10px] font-bold font-headline tracking-widest uppercase transition-colors flex items-center gap-2',
+              stale
+                ? 'bg-[var(--color-secondary-container)]/10 border-l-2 border-[var(--color-secondary)] text-[var(--color-secondary)]'
+                : 'hover:bg-[var(--color-surface-highest)] text-[var(--color-outline)]',
+            )}
+          >
+            <span className="material-symbols-outlined text-sm">schedule</span>
+            {t('staleDataOnly')}
+          </button>
         </div>
 
         <button

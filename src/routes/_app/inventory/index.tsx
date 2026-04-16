@@ -9,6 +9,7 @@ interface InventorySearchParams {
   search?: string
   sort?: string
   order?: 'asc' | 'desc'
+  stale?: string
 }
 
 export const Route = createFileRoute('/_app/inventory/')({
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/_app/inventory/')({
     search: (search.search as string) || undefined,
     sort: (search.sort as string) || undefined,
     order: search.order === 'asc' || search.order === 'desc' ? search.order : undefined,
+    stale: search.stale === 'true' ? 'true' : undefined,
   }),
   component: InventoryPage,
 })

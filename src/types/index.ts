@@ -169,6 +169,7 @@ export interface DashboardStats {
   readonly downServers: number
   readonly dataAccuracyPercent: number
   readonly anomalousEvents: number
+  readonly totalUsers?: number
 }
 
 export interface AnomalyDataPoint {

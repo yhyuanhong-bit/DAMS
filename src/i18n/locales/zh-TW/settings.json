@@ -29,5 +29,16 @@
   "siteManager": "站點管理員",
   "auditCompliance": "稽核合規",
   "inventoryOp": "資產操作員",
-  "guestViewer": "訪客檢視"
+  "guestViewer": "訪客檢視",
+  "systemConfiguration": "系統設定",
+  "settingsDescriptionNew": "管理 RBAC 權限、查看系統資訊，並存取組織與字典管理工具。",
+  "orgManagement": "組織管理",
+  "orgManagementDesc": "管理組織階層、群組與事業單位。",
+  "dictManagement": "字典管理",
+  "dictManagementDesc": "管理品牌對應、別名字典與模糊比對規則。",
+  "systemInfo": "系統資訊",
+  "version": "版本",
+  "database": "資料庫",
+  "lastBackup": "最近備份",
+  "totalUsers": "使用者總數"
 }

@@ -20,5 +20,6 @@
   "addSubUnit": "新增子单位",
   "transferAssetOwnership": "转移资产所有权",
   "editUnitMetadata": "编辑单位数据",
-  "decommissionNode": "退役节点"
+  "decommissionNode": "退役节点",
+  "viewServers": "查看服务器"
 }
