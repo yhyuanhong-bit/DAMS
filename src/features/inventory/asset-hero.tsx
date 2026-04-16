@@ -92,7 +92,7 @@ export function AssetHero({ server }: AssetHeroProps) {
                 [t('exportColStorageTotal')]: server.storageTotalTb ?? '',
                 [t('exportColStorageType')]: server.storageType ?? '',
                 [t('exportColRaidConfig')]: server.storageRaidConfig ?? '',
-                [t('exportColNetworkInterfaces')]: server.networkInterfaces.map((n) => `${n.name}:${n.ip}`).join(', '),
+                [t('exportColNetworkInterfaces')]: (server.networkInterfaces ?? []).map((n) => `${n.name}:${n.ip}`).join(', '),
               }]
               const location = [{
                 [t('exportColDataCenter')]: server.dataCenter?.name ?? '',

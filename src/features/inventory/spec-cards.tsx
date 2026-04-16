@@ -14,8 +14,9 @@ export function SpecCards({ server }: SpecCardsProps) {
   const storageTb = server.storageTotalTb ?? 0
   const memTb = server.memoryTotalTb ?? 0
 
-  const networkSummary = server.networkInterfaces.length > 0
-    ? server.networkInterfaces.map((n) => `${n.speed}`).join(' / ')
+  const interfaces = server.networkInterfaces ?? []
+  const networkSummary = interfaces.length > 0
+    ? interfaces.map((n) => `${n.speed}`).join(' / ')
     : 'N/A'
 
   const specs = [
@@ -46,7 +47,7 @@ export function SpecCards({ server }: SpecCardsProps) {
     {
       category: t('hardwareProfileNetwork'),
       title: networkSummary,
-      detail: server.networkInterfaces.map((n) => `${n.name}: ${n.ip}`).join(' | ') || t('noInterfaces'),
+      detail: interfaces.map((n) => `${n.name}: ${n.ip}`).join(' | ') || t('noInterfaces'),
       utilization: 50,
       utilizationLabel: t('primaryOnline'),
       bgIcon: 'hub',
