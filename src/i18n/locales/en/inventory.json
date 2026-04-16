@@ -73,5 +73,6 @@
   "bulkDecommissionConfirm": "Are you sure you want to decommission {{count}} servers?",
   "bulkDecommissionDetail": "All selected servers will be marked as decommissioned. Records will be preserved but removed from active inventory.",
   "bulkServersToDecommission": "Servers to decommission",
-  "bulkDecommissionConfirmBtn": "Confirm Decommission"
+  "bulkDecommissionConfirmBtn": "Confirm Decommission",
+  "confirmDecommission": "Confirm Decommission"
 }

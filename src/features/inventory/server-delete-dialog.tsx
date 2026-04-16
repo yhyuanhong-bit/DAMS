@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Dialog,
@@ -21,6 +22,7 @@ interface ServerDeleteDialogProps {
 }
 
 export function ServerDeleteDialog({ server, trigger, onSuccess }: ServerDeleteDialogProps) {
+  const { t } = useTranslation('inventory')
   const [open, setOpen] = useState(false)
   const [apiError, setApiError] = useState('')
   const queryClient = useQueryClient()
@@ -47,7 +49,7 @@ export function ServerDeleteDialog({ server, trigger, onSuccess }: ServerDeleteD
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Confirm Decommission</DialogTitle>
+          <DialogTitle>{t('confirmDecommission')}</DialogTitle>
           <DialogClose asChild>
             <button
               type="button"

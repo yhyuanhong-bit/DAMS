@@ -1,6 +1,6 @@
 {
   "title": "硬體設備清單",
-  "breadcrumb": "ROOT/ASSETS/SERVER_LIST",
+  "breadcrumb": "根目錄/資產/伺服器清單",
   "batchExport": "批次匯出",
   "multiEdit": "批次編輯",
   "organization": "組織",
@@ -73,5 +73,6 @@
   "bulkDecommissionConfirm": "確認要退役 {{count}} 台伺服器？",
   "bulkDecommissionDetail": "所有選取的伺服器將標記為已退役。記錄將被保留但從啟用清單中移除。",
   "bulkServersToDecommission": "即將退役的伺服器",
-  "bulkDecommissionConfirmBtn": "確認退役"
+  "bulkDecommissionConfirmBtn": "確認退役",
+  "confirmDecommission": "確認退役"
 }

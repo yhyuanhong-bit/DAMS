@@ -1,6 +1,6 @@
 {
   "title": "硬件设备清单",
-  "breadcrumb": "ROOT/ASSETS/SERVER_LIST",
+  "breadcrumb": "根目录/资产/服务器清单",
   "batchExport": "批量导出",
   "multiEdit": "批量编辑",
   "organization": "组织",
@@ -73,5 +73,6 @@
   "bulkDecommissionConfirm": "确认要退役 {{count}} 台服务器？",
   "bulkDecommissionDetail": "所有选中的服务器将标记为已退役。记录将被保留但从启用清单中移除。",
   "bulkServersToDecommission": "即将退役的服务器",
-  "bulkDecommissionConfirmBtn": "确认退役"
+  "bulkDecommissionConfirmBtn": "确认退役",
+  "confirmDecommission": "确认退役"
 }

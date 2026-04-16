@@ -224,8 +224,8 @@ export function StagingTable({ rows, batchId }: StagingTableProps) {
                           onChange={(e) => setEditStatus(e.target.value)}
                           className="text-[10px] bg-surface-container border border-outline/30 px-1 py-0.5"
                         >
-                          <option value="ready">Ready</option>
-                          <option value="action_required">Action Required</option>
+                          <option value="ready">{t('ready')}</option>
+                          <option value="action_required">{t('actionRequired')}</option>
                         </select>
                         <button
                           type="button"
