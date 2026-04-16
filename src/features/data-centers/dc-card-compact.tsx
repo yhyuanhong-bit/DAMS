@@ -39,7 +39,7 @@ export function DcCardCompact({
           <span
             className={`${badgeStyle} text-[10px] font-bold px-3 py-1 uppercase tracking-widest mb-4 inline-block`}
           >
-            {status}
+            {t(status)}
           </span>
           <div className="flex items-center gap-2">
             <h3 className="text-2xl font-headline font-semibold text-white">{name}</h3>
@@ -51,7 +51,7 @@ export function DcCardCompact({
                   <button
                     type="button"
                     className="text-outline hover:text-primary transition-colors"
-                    title="Edit data center"
+                    title={t('editDc')}
                   >
                     <span className="material-symbols-outlined text-base">edit</span>
                   </button>

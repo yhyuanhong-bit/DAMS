@@ -12,6 +12,7 @@ interface DcStagingCardProps {
 
 export function DcStagingCard({ name, location, completionPercent, dcId }: DcStagingCardProps) {
   const { t } = useTranslation('dataCenters')
+  const { t: tCommon } = useTranslation('common')
   const queryClient = useQueryClient()
   const [showConfirm, setShowConfirm] = useState(false)
 
@@ -47,7 +48,7 @@ export function DcStagingCard({ name, location, completionPercent, dcId }: DcSta
         {showConfirm ? (
           <div className="mt-auto flex flex-col gap-2 p-3 border border-primary/30 bg-surface-container-highest/50">
             <p className="text-xs text-on-surface font-bold text-center">
-              Finalize &quot;{name}&quot; as operational?
+              {t('finalizeConfirm', { name })}
             </p>
             <div className="flex gap-2">
               <button
@@ -56,14 +57,14 @@ export function DcStagingCard({ name, location, completionPercent, dcId }: DcSta
                 disabled={finalizeMutation.isPending}
                 className="flex-1 py-2 bg-primary text-on-primary text-[10px] font-bold uppercase disabled:opacity-50"
               >
-                {finalizeMutation.isPending ? 'Finalizing...' : 'Confirm'}
+                {finalizeMutation.isPending ? t('finalizing') : tCommon('confirm')}
               </button>
               <button
                 type="button"
                 onClick={() => setShowConfirm(false)}
                 className="flex-1 py-2 bg-surface-container-highest text-outline text-[10px] font-bold uppercase"
               >
-                Cancel
+                {tCommon('cancel')}
               </button>
             </div>
           </div>

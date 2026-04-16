@@ -38,7 +38,7 @@ export function DcCardFeatured({
         <div className="flex justify-between items-start mb-8">
           <div>
             <span className="bg-primary-container text-on-primary-container text-[10px] font-bold px-3 py-1 uppercase tracking-widest mb-4 inline-block">
-              {status}
+              {t(status)}
             </span>
             <div className="flex items-center gap-3">
               <h3 className="text-3xl font-headline font-semibold text-primary">{name}</h3>
@@ -50,7 +50,7 @@ export function DcCardFeatured({
                     <button
                       type="button"
                       className="text-outline hover:text-primary transition-colors"
-                      title="Edit data center"
+                      title={t('editDc')}
                     >
                       <span className="material-symbols-outlined text-lg">edit</span>
                     </button>

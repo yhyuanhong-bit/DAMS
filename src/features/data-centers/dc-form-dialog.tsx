@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Dialog,
@@ -17,12 +18,6 @@ import { api } from '@/lib/api'
 import type { DataCenter, OrgNode } from '@/types'
 
 type DialogMode = 'create' | 'edit'
-
-const DC_STATUS_OPTIONS = [
-  { value: 'operational', label: 'Operational' },
-  { value: 'maintenance', label: 'Maintenance' },
-  { value: 'staging', label: 'Staging' },
-] as const
 
 interface DcFormState {
   readonly name: string
@@ -53,23 +48,25 @@ const INITIAL_FORM: DcFormState = {
   status: 'operational',
 }
 
-function validateForm(form: DcFormState): DcFormErrors {
-  const errors: Record<string, string> = {}
+function createValidateForm(t: (key: string) => string) {
+  return function validateForm(form: DcFormState): DcFormErrors {
+    const errors: Record<string, string> = {}
 
-  if (!form.name.trim()) {
-    errors.name = 'Name is required'
-  }
-  if (!form.location.trim()) {
-    errors.location = 'Location is required'
-  }
-  if (!form.country.trim()) {
-    errors.country = 'Country is required'
-  }
-  if (!form.ownerUnitCode) {
-    errors.ownerUnitCode = 'Owner unit is required'
-  }
+    if (!form.name.trim()) {
+      errors.name = t('errorNameRequired')
+    }
+    if (!form.location.trim()) {
+      errors.location = t('errorLocationRequired')
+    }
+    if (!form.country.trim()) {
+      errors.country = t('errorCountryRequired')
+    }
+    if (!form.ownerUnitCode) {
+      errors.ownerUnitCode = t('errorOwnerRequired')
+    }
 
-  return errors
+    return errors
+  }
 }
 
 function flattenOrgs(nodes: readonly OrgNode[]): readonly { value: string; label: string }[] {
@@ -95,11 +92,20 @@ interface DcFormDialogProps {
 }
 
 export function DcFormDialog({ mode, dataCenter, trigger, onSuccess }: DcFormDialogProps) {
+  const { t } = useTranslation('dataCenters')
+  const { t: tCommon } = useTranslation('common')
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<DcFormState>(INITIAL_FORM)
   const [errors, setErrors] = useState<DcFormErrors>({})
   const [apiError, setApiError] = useState('')
   const queryClient = useQueryClient()
+  const validateForm = createValidateForm(t)
+
+  const dcStatusOptions = [
+    { value: 'operational', label: t('operational') },
+    { value: 'maintenance', label: t('maintenance') },
+    { value: 'staging', label: t('staging') },
+  ]
 
   const { data: orgData } = useQuery({
     queryKey: ['organizations'],
@@ -176,7 +182,7 @@ export function DcFormDialog({ mode, dataCenter, trigger, onSuccess }: DcFormDia
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>
-              {mode === 'create' ? 'New Data Center' : `Edit ${dataCenter?.name}`}
+              {mode === 'create' ? t('createDc') : t('editDcTitle', { name: dataCenter?.name })}
             </DialogTitle>
             <DialogClose asChild>
               <button
@@ -191,28 +197,28 @@ export function DcFormDialog({ mode, dataCenter, trigger, onSuccess }: DcFormDia
           <DialogBody>
             <div className="space-y-5">
               <Input
-                label="Name"
+                label={t('name')}
                 value={form.name}
                 onChange={(e) => updateField('name', e.target.value)}
-                placeholder="e.g. TW-DC-01"
+                placeholder={t('namePlaceholder')}
                 error={errors.name}
                 className="bg-[var(--color-surface-lowest)]"
               />
 
               <div className="grid grid-cols-2 gap-4">
                 <Input
-                  label="Location"
+                  label={t('location')}
                   value={form.location}
                   onChange={(e) => updateField('location', e.target.value)}
-                  placeholder="City or campus"
+                  placeholder={t('locationPlaceholder')}
                   error={errors.location}
                   className="bg-[var(--color-surface-lowest)]"
                 />
                 <Input
-                  label="Country"
+                  label={t('country')}
                   value={form.country}
                   onChange={(e) => updateField('country', e.target.value)}
-                  placeholder="e.g. Taiwan"
+                  placeholder={t('countryPlaceholder')}
                   error={errors.country}
                   className="bg-[var(--color-surface-lowest)]"
                 />
@@ -220,42 +226,42 @@ export function DcFormDialog({ mode, dataCenter, trigger, onSuccess }: DcFormDia
 
               <div className="grid grid-cols-3 gap-4">
                 <Input
-                  label="Factory"
+                  label={t('factory')}
                   value={form.factory}
                   onChange={(e) => updateField('factory', e.target.value)}
-                  placeholder="Optional"
+                  placeholder={t('factoryPlaceholder')}
                   className="bg-[var(--color-surface-lowest)]"
                 />
                 <Input
-                  label="Building"
+                  label={t('building')}
                   value={form.building}
                   onChange={(e) => updateField('building', e.target.value)}
-                  placeholder="Optional"
+                  placeholder={t('buildingPlaceholder')}
                   className="bg-[var(--color-surface-lowest)]"
                 />
                 <Input
-                  label="Floor"
+                  label={t('floor')}
                   value={form.floor}
                   onChange={(e) => updateField('floor', e.target.value)}
-                  placeholder="Optional"
+                  placeholder={t('floorPlaceholder')}
                   className="bg-[var(--color-surface-lowest)]"
                 />
               </div>
 
               <Select
-                label="Owner Unit"
+                label={t('ownerUnit')}
                 value={form.ownerUnitCode}
                 onChange={(e) => updateField('ownerUnitCode', e.target.value)}
                 options={[...orgOptions]}
-                placeholder="Select organization..."
+                placeholder={t('ownerUnitSelect')}
                 error={errors.ownerUnitCode}
               />
 
               <Select
-                label="Status"
+                label={t('status')}
                 value={form.status}
                 onChange={(e) => updateField('status', e.target.value)}
-                options={[...DC_STATUS_OPTIONS]}
+                options={dcStatusOptions}
               />
 
               {apiError ? (
@@ -269,7 +275,7 @@ export function DcFormDialog({ mode, dataCenter, trigger, onSuccess }: DcFormDia
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="secondary" size="sm">
-                Cancel
+                {tCommon('cancel')}
               </Button>
             </DialogClose>
             <Button
@@ -280,10 +286,10 @@ export function DcFormDialog({ mode, dataCenter, trigger, onSuccess }: DcFormDia
               icon={mutation.isPending ? 'hourglass_empty' : 'save'}
             >
               {mutation.isPending
-                ? 'Saving...'
+                ? t('saving')
                 : mode === 'create'
-                  ? 'Create Data Center'
-                  : 'Save Changes'}
+                  ? t('createDcBtn')
+                  : t('saveChanges')}
             </Button>
           </DialogFooter>
         </form>
