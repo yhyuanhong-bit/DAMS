@@ -41,6 +41,7 @@ const STATUS_OPTIONS = [
 
 export function BulkActionBar({ selectedSNs, onClear }: BulkActionBarProps) {
   const { t } = useTranslation('inventory')
+  const { t: tCommon } = useTranslation('common')
   const queryClient = useQueryClient()
   const addNotification = useNotificationStore((s) => s.addNotification)
   const [statusOpen, setStatusOpen] = useState(false)
@@ -276,7 +277,7 @@ export function BulkActionBar({ selectedSNs, onClear }: BulkActionBarProps) {
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="secondary" size="sm">Cancel</Button>
+              <Button type="button" variant="secondary" size="sm">{tCommon('cancel')}</Button>
             </DialogClose>
             <Button
               type="button"
