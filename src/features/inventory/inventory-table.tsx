@@ -49,6 +49,7 @@ function isStale(updatedAt: string): boolean {
 
 export function InventoryTable({ servers, sort, order, onSortChange, selectedSNs, onToggleSelect, onToggleSelectAll }: InventoryTableProps) {
   const { t } = useTranslation('inventory')
+  const { t: tCommon } = useTranslation('common')
 
   const allOnPageSelected = servers.length > 0 && servers.every((s) => selectedSNs.has(s.sn))
   const someOnPageSelected = servers.some((s) => selectedSNs.has(s.sn))
@@ -128,7 +129,7 @@ export function InventoryTable({ servers, sort, order, onSortChange, selectedSNs
                 </th>
                 <SortHeader column="status">{t('status')}</SortHeader>
                 <th className="px-4 py-3 text-right text-[10px] font-bold font-headline tracking-[0.2em] text-[var(--color-outline)] uppercase">
-                  Actions
+                  {t('actions')}
                 </th>
               </tr>
             </thead>
@@ -166,7 +167,7 @@ export function InventoryTable({ servers, sort, order, onSortChange, selectedSNs
                           <span
                             className="material-symbols-outlined text-[10px] text-[var(--color-primary)]"
                             style={{ fontVariationSettings: "'FILL' 1" }}
-                            title="Smart Sanitizer applied"
+                            title={t('smartSanitizerActive')}
                           >
                             auto_fix_high
                           </span>
@@ -231,7 +232,7 @@ export function InventoryTable({ servers, sort, order, onSortChange, selectedSNs
                             <button
                               type="button"
                               className="text-[var(--color-outline)] hover:text-[var(--color-primary)] transition-colors"
-                              title="Edit server"
+                              title={tCommon('edit')}
                             >
                               <span className="material-symbols-outlined text-lg">edit</span>
                             </button>
@@ -243,7 +244,7 @@ export function InventoryTable({ servers, sort, order, onSortChange, selectedSNs
                             <button
                               type="button"
                               className="text-[var(--color-outline)] hover:text-[var(--color-error)] transition-colors"
-                              title="Decommission server"
+                              title={t('markDecommission')}
                             >
                               <span className="material-symbols-outlined text-lg">delete</span>
                             </button>

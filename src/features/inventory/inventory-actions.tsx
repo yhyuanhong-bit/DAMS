@@ -85,7 +85,7 @@ export function InventoryActions({ totalNodes }: InventoryActionsProps) {
             onClick={handleBatchExport}
             disabled={isExporting}
           >
-            {isExporting ? 'Exporting...' : t('batchExport')}
+            {isExporting ? t('exporting') : t('batchExport')}
           </Button>
         ) : null}
         {canEditServers ? (
@@ -97,7 +97,7 @@ export function InventoryActions({ totalNodes }: InventoryActionsProps) {
                 icon="add"
                 className="px-6 py-2 text-xs font-bold font-headline tracking-widest uppercase shadow-[0_0_20px_rgba(0,229,255,0.1)]"
               >
-                New Server
+                {t('newServer')}
               </Button>
             }
           />

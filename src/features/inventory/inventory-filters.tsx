@@ -116,7 +116,7 @@ export function InventoryFilters({
             onChange={(e) => onDcChange(e.target.value || null)}
             className="w-full bg-[var(--color-surface-lowest)] border-b border-[var(--color-outline)]/30 text-xs font-mono py-2 focus:ring-0 focus:border-[var(--color-primary)] text-[var(--color-on-surface)]"
           >
-            <option value="">ALL DATA CENTERS</option>
+            <option value="">{t('allDataCenters')}</option>
             {dataCenters.map((dc) => (
               <option key={dc.id} value={dc.id}>
                 {dc.name}

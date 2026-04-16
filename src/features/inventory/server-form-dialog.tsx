@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import {
   Dialog,
   DialogTrigger,
@@ -18,13 +19,6 @@ import { useAuthStore } from '@/stores/auth-store'
 import type { Server, DataCenter, DictEntry } from '@/types'
 
 type DialogMode = 'create' | 'edit'
-
-const SERVER_STATUS_OPTIONS = [
-  { value: 'active', label: 'Active' },
-  { value: 'standby', label: 'Standby' },
-  { value: 'down', label: 'Down' },
-  { value: 'staging', label: 'Staging' },
-] as const
 
 const IP_PATTERN = /^(\d{1,3}\.){3}\d{1,3}$/
 
@@ -61,25 +55,6 @@ const INITIAL_FORM: ServerFormState = {
   status: 'active',
 }
 
-function validateForm(form: ServerFormState): ServerFormErrors {
-  const errors: Record<string, string> = {}
-
-  if (!form.sn || form.sn.trim().length < 3) {
-    errors.sn = 'Serial number is required (min 3 characters)'
-  }
-  if (!form.brand) {
-    errors.brand = 'Brand is required'
-  }
-  if (!form.model || !form.model.trim()) {
-    errors.model = 'Model is required'
-  }
-  if (form.mgmtIp && !IP_PATTERN.test(form.mgmtIp)) {
-    errors.mgmtIp = 'Invalid IP format (e.g. 192.168.1.1)'
-  }
-
-  return errors
-}
-
 interface ServerFormDialogProps {
   readonly mode: DialogMode
   readonly server?: Server
@@ -88,12 +63,40 @@ interface ServerFormDialogProps {
 }
 
 export function ServerFormDialog({ mode, server, trigger, onSuccess }: ServerFormDialogProps) {
+  const { t } = useTranslation('inventory')
+  const { t: tCommon } = useTranslation('common')
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<ServerFormState>(INITIAL_FORM)
   const [errors, setErrors] = useState<ServerFormErrors>({})
   const [apiError, setApiError] = useState('')
   const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user)
+
+  const statusOptions = useMemo(() => [
+    { value: 'active', label: t('active') },
+    { value: 'standby', label: t('standby') },
+    { value: 'down', label: t('down') },
+    { value: 'staging', label: t('staging') },
+  ], [t])
+
+  function validateForm(formData: ServerFormState): ServerFormErrors {
+    const validationErrors: Record<string, string> = {}
+
+    if (!formData.sn || formData.sn.trim().length < 3) {
+      validationErrors.sn = t('errorSnRequired')
+    }
+    if (!formData.brand) {
+      validationErrors.brand = t('errorBrandRequired')
+    }
+    if (!formData.model || !formData.model.trim()) {
+      validationErrors.model = t('errorModelRequired')
+    }
+    if (formData.mgmtIp && !IP_PATTERN.test(formData.mgmtIp)) {
+      validationErrors.mgmtIp = t('errorInvalidIp')
+    }
+
+    return validationErrors
+  }
 
   const { data: dcData } = useQuery({
     queryKey: ['data-centers'],
@@ -184,7 +187,7 @@ export function ServerFormDialog({ mode, server, trigger, onSuccess }: ServerFor
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>
-              {mode === 'create' ? 'Register New Server' : `Edit Server ${server?.sn}`}
+              {mode === 'create' ? t('createServer') : `${t('editServer')} ${server?.sn}`}
             </DialogTitle>
             <DialogClose asChild>
               <button
@@ -200,37 +203,37 @@ export function ServerFormDialog({ mode, server, trigger, onSuccess }: ServerFor
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-4">
                 <Input
-                  label="Serial Number"
+                  label={t('serialNumber')}
                   value={form.sn}
                   onChange={(e) => updateField('sn', e.target.value.toUpperCase())}
-                  placeholder="SN-XXXXXX"
+                  placeholder={t('serialNumberPlaceholder')}
                   disabled={mode === 'edit'}
                   error={errors.sn}
                   className="bg-[var(--color-surface-lowest)]"
                 />
                 <Input
-                  label="Asset Tag"
+                  label={t('assetTag')}
                   value={form.assetTag}
                   onChange={(e) => updateField('assetTag', e.target.value)}
-                  placeholder="Optional"
+                  placeholder={t('assetTagPlaceholder')}
                   className="bg-[var(--color-surface-lowest)]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <Select
-                  label="Brand"
+                  label={t('brand')}
                   value={form.brand}
                   onChange={(e) => updateField('brand', e.target.value)}
                   options={brandOptions}
-                  placeholder="Select brand..."
+                  placeholder={t('selectBrand')}
                   error={errors.brand}
                 />
                 <Input
-                  label="Model"
+                  label={t('model')}
                   value={form.model}
                   onChange={(e) => updateField('model', e.target.value)}
-                  placeholder="e.g. PowerEdge R740"
+                  placeholder={t('modelPlaceholder')}
                   error={errors.model}
                   className="bg-[var(--color-surface-lowest)]"
                 />
@@ -238,51 +241,51 @@ export function ServerFormDialog({ mode, server, trigger, onSuccess }: ServerFor
 
               <div className="grid grid-cols-2 gap-4">
                 <Input
-                  label="Management IP"
+                  label={t('mgmtIp')}
                   value={form.mgmtIp}
                   onChange={(e) => updateField('mgmtIp', e.target.value)}
-                  placeholder="192.168.x.x"
+                  placeholder={t('mgmtIpPlaceholder')}
                   error={errors.mgmtIp}
                   className="bg-[var(--color-surface-lowest)]"
                 />
                 <Select
-                  label="Data Center"
+                  label={t('dataCenter')}
                   value={form.dataCenterId}
                   onChange={(e) => updateField('dataCenterId', e.target.value)}
                   options={dcOptions}
-                  placeholder="Select DC..."
+                  placeholder={t('selectDc')}
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-4">
                 <Input
-                  label="Sub Group"
+                  label={t('subGroup')}
                   value={form.subGroup}
                   onChange={(e) => updateField('subGroup', e.target.value)}
-                  placeholder="Sub group"
+                  placeholder={t('subGroupPlaceholder')}
                   className="bg-[var(--color-surface-lowest)]"
                 />
                 <Input
-                  label="Business Group"
+                  label={t('businessGroup')}
                   value={form.businessGroup}
                   onChange={(e) => updateField('businessGroup', e.target.value)}
-                  placeholder="Business group"
+                  placeholder={t('businessGroupPlaceholder')}
                   className="bg-[var(--color-surface-lowest)]"
                 />
                 <Input
-                  label="Business Division"
+                  label={t('businessDivision')}
                   value={form.businessDivision}
                   onChange={(e) => updateField('businessDivision', e.target.value)}
-                  placeholder="Division"
+                  placeholder={t('divisionPlaceholder')}
                   className="bg-[var(--color-surface-lowest)]"
                 />
               </div>
 
               <Select
-                label="Status"
+                label={t('status')}
                 value={form.status}
                 onChange={(e) => updateField('status', e.target.value)}
-                options={[...SERVER_STATUS_OPTIONS]}
+                options={statusOptions}
               />
 
               {apiError ? (
@@ -296,7 +299,7 @@ export function ServerFormDialog({ mode, server, trigger, onSuccess }: ServerFor
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="secondary" size="sm">
-                Cancel
+                {tCommon('cancel')}
               </Button>
             </DialogClose>
             <Button
@@ -307,10 +310,10 @@ export function ServerFormDialog({ mode, server, trigger, onSuccess }: ServerFor
               icon={mutation.isPending ? 'hourglass_empty' : 'save'}
             >
               {mutation.isPending
-                ? 'Saving...'
+                ? t('saving')
                 : mode === 'create'
-                  ? 'Register Server'
-                  : 'Save Changes'}
+                  ? t('createServerBtn')
+                  : t('saveChanges')}
             </Button>
           </DialogFooter>
         </form>
