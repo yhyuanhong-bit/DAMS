@@ -9,7 +9,8 @@
     "dev:all": "concurrently -n api,web -c blue,green \"npm run dev:server\" \"npm run dev\"",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:i18n": "node scripts/check-i18n.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^1.19.14",

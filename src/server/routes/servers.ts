@@ -351,10 +351,48 @@ servers.put('/:id', requirePermission('canEditServers'), async (c) => {
 
   const { sn: _sn, createdAt: _ca, updatedAt: _ua, lifecycleEvents: _le, dataCenter: _dc, ...updateData } = body
 
+  // Detect hardware field changes before update
+  const hwFields: ReadonlyArray<{ readonly key: string; readonly label: string }> = [
+    { key: 'cpuModel', label: 'CPU Model' },
+    { key: 'cpuCores', label: 'CPU Cores' },
+    { key: 'cpuThreads', label: 'CPU Threads' },
+    { key: 'cpuClockGhz', label: 'CPU Clock GHz' },
+    { key: 'memoryTotalTb', label: 'Memory Total' },
+    { key: 'memoryType', label: 'Memory Type' },
+    { key: 'memoryModules', label: 'Memory Modules' },
+    { key: 'storageTotalTb', label: 'Storage Total' },
+    { key: 'storageType', label: 'Storage Type' },
+    { key: 'storageRaidConfig', label: 'RAID Config' },
+    { key: 'networkInterfaces', label: 'Network Interfaces' },
+  ] as const
+
+  const changedHwLabels: string[] = []
+  for (const { key, label } of hwFields) {
+    if (key in updateData) {
+      const oldVal = JSON.stringify((existing as Record<string, unknown>)[key] ?? null)
+      const newVal = JSON.stringify((updateData as Record<string, unknown>)[key] ?? null)
+      if (oldVal !== newVal) {
+        changedHwLabels.push(label)
+      }
+    }
+  }
+
   const server = await prisma.server.update({
     where: { sn: id },
     data: { ...updateData, lastModifiedBy: user.userId },
   })
+
+  // Create lifecycle event for hardware changes
+  if (changedHwLabels.length > 0) {
+    await prisma.lifecycleEvent.create({
+      data: {
+        serverId: server.sn,
+        event: 'Hardware Specification Updated',
+        actor: user.userId,
+        detail: `Updated: ${changedHwLabels.join(', ')}`,
+      },
+    })
+  }
 
   await prisma.auditLog.create({
     data: {

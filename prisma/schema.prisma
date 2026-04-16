@@ -163,6 +163,7 @@ model StagingRow {
   originalValue   String?
   matchConfidence Float?
   suggestedMatch  String?
+  hardwareData    Json?
   committed       Boolean  @default(false)
   createdAt       DateTime @default(now())
 

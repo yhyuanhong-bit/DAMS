@@ -66,6 +66,16 @@ interface UploadRow {
   readonly org?: string
   readonly memory?: string
   readonly storage?: string
+  readonly cpuModel?: string
+  readonly cpuCores?: string | number
+  readonly cpuThreads?: string | number
+  readonly cpuClockGhz?: string | number
+  readonly memoryTotalTb?: string | number
+  readonly memoryType?: string
+  readonly memoryModules?: string
+  readonly storageTotalTb?: string | number
+  readonly storageType?: string
+  readonly storageRaidConfig?: string
 }
 
 importRoutes.post('/upload', requirePermission('canImport'), async (c) => {
@@ -165,6 +175,21 @@ importRoutes.post('/upload', requirePermission('canImport'), async (c) => {
         if (resolvedLocation && resolvedLocation !== existingServer.sn) changedFields.push('location')
       }
 
+      // Build hardware data from row
+      const hwEntries: Array<[string, string | number]> = []
+      if (row.cpuModel) hwEntries.push(['cpuModel', String(row.cpuModel)])
+      if (row.cpuCores) hwEntries.push(['cpuCores', Number(row.cpuCores)])
+      if (row.cpuThreads) hwEntries.push(['cpuThreads', Number(row.cpuThreads)])
+      if (row.cpuClockGhz) hwEntries.push(['cpuClockGhz', Number(row.cpuClockGhz)])
+      if (row.memoryTotalTb) hwEntries.push(['memoryTotalTb', Number(row.memoryTotalTb)])
+      if (row.memoryType) hwEntries.push(['memoryType', String(row.memoryType)])
+      if (row.memoryModules) hwEntries.push(['memoryModules', String(row.memoryModules)])
+      if (row.storageTotalTb) hwEntries.push(['storageTotalTb', Number(row.storageTotalTb)])
+      if (row.storageType) hwEntries.push(['storageType', String(row.storageType)])
+      if (row.storageRaidConfig) hwEntries.push(['storageRaidConfig', String(row.storageRaidConfig)])
+
+      const hasHardwareData = hwEntries.length > 0
+
       // Step 7: Create StagingRow
       const stagingRow = await prisma.stagingRow.create({
         data: {
@@ -178,6 +203,7 @@ importRoutes.post('/upload', requirePermission('canImport'), async (c) => {
           originalValue,
           matchConfidence,
           suggestedMatch,
+          hardwareData: hasHardwareData ? Object.fromEntries(hwEntries) : undefined,
           committed: false,
         },
       })
@@ -287,6 +313,21 @@ importRoutes.post('/commit', requirePermission('canImport'), async (c) => {
       const sn = row.assetId.toUpperCase()
       const brand = row.correctedValue ?? row.sourceAlias
 
+      // Extract hardware data from staging row
+      const hw = (row.hardwareData ?? {}) as Record<string, unknown>
+      const hwFields = {
+        ...(hw.cpuModel != null ? { cpuModel: String(hw.cpuModel) } : {}),
+        ...(hw.cpuCores != null ? { cpuCores: Number(hw.cpuCores) } : {}),
+        ...(hw.cpuThreads != null ? { cpuThreads: Number(hw.cpuThreads) } : {}),
+        ...(hw.cpuClockGhz != null ? { cpuClockGhz: Number(hw.cpuClockGhz) } : {}),
+        ...(hw.memoryTotalTb != null ? { memoryTotalTb: Number(hw.memoryTotalTb) } : {}),
+        ...(hw.memoryType != null ? { memoryType: String(hw.memoryType) } : {}),
+        ...(hw.memoryModules != null ? { memoryModules: String(hw.memoryModules) } : {}),
+        ...(hw.storageTotalTb != null ? { storageTotalTb: Number(hw.storageTotalTb) } : {}),
+        ...(hw.storageType != null ? { storageType: String(hw.storageType) } : {}),
+        ...(hw.storageRaidConfig != null ? { storageRaidConfig: String(hw.storageRaidConfig) } : {}),
+      }
+
       await prisma.server.upsert({
         where: { sn },
         create: {
@@ -298,6 +339,7 @@ importRoutes.post('/commit', requirePermission('canImport'), async (c) => {
           businessDivision: 'HOSTING',
           uploaderUnitCode: 'HOSTING',
           status: 'active',
+          ...hwFields,
           originalData: {
             batchId: body.batchId,
             sourceAlias: row.sourceAlias,
@@ -307,6 +349,7 @@ importRoutes.post('/commit', requirePermission('canImport'), async (c) => {
         },
         update: {
           brand,
+          ...hwFields,
           originalData: {
             batchId: body.batchId,
             sourceAlias: row.sourceAlias,

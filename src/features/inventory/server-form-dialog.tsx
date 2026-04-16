@@ -12,6 +12,7 @@ import {
   DialogClose,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Select } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
@@ -21,6 +22,20 @@ import type { Server, DataCenter, DictEntry } from '@/types'
 type DialogMode = 'create' | 'edit'
 
 const IP_PATTERN = /^(\d{1,3}\.){3}\d{1,3}$/
+
+interface HardwareFormState {
+  readonly cpuModel: string
+  readonly cpuCores: string
+  readonly cpuThreads: string
+  readonly cpuClockGhz: string
+  readonly memoryTotalTb: string
+  readonly memoryType: string
+  readonly memoryModules: string
+  readonly storageTotalTb: string
+  readonly storageType: string
+  readonly storageRaidConfig: string
+  readonly networkInterfaces: string
+}
 
 interface ServerFormState {
   readonly sn: string
@@ -55,6 +70,39 @@ const INITIAL_FORM: ServerFormState = {
   status: 'active',
 }
 
+const INITIAL_HARDWARE: HardwareFormState = {
+  cpuModel: '',
+  cpuCores: '',
+  cpuThreads: '',
+  cpuClockGhz: '',
+  memoryTotalTb: '',
+  memoryType: '',
+  memoryModules: '',
+  storageTotalTb: '',
+  storageType: '',
+  storageRaidConfig: '',
+  networkInterfaces: '',
+}
+
+function formatNetworkInterfaces(interfaces: unknown): string {
+  if (!interfaces || !Array.isArray(interfaces)) return ''
+  return (interfaces as Array<{ name?: string; ip?: string; speed?: string }>)
+    .map((iface) => [iface.name, iface.ip, iface.speed].filter(Boolean).join(':'))
+    .join(', ')
+}
+
+function parseNetworkInterfaces(text: string): Array<{ name: string; ip: string; speed: string }> {
+  if (!text.trim()) return []
+  return text.split(',').map((entry) => {
+    const parts = entry.trim().split(':')
+    return {
+      name: parts[0]?.trim() ?? '',
+      ip: parts[1]?.trim() ?? '',
+      speed: parts[2]?.trim() ?? '',
+    }
+  }).filter((iface) => iface.name || iface.ip)
+}
+
 interface ServerFormDialogProps {
   readonly mode: DialogMode
   readonly server?: Server
@@ -67,6 +115,8 @@ export function ServerFormDialog({ mode, server, trigger, onSuccess }: ServerFor
   const { t: tCommon } = useTranslation('common')
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<ServerFormState>(INITIAL_FORM)
+  const [hardware, setHardware] = useState<HardwareFormState>(INITIAL_HARDWARE)
+  const [hwExpanded, setHwExpanded] = useState(false)
   const [errors, setErrors] = useState<ServerFormErrors>({})
   const [apiError, setApiError] = useState('')
   const queryClient = useQueryClient()
@@ -130,8 +180,25 @@ export function ServerFormDialog({ mode, server, trigger, onSuccess }: ServerFor
         businessDivision: server.businessDivision,
         status: server.status,
       })
+      const hasHw = server.cpuModel || server.cpuCores || server.memoryTotalTb || server.storageTotalTb
+      setHardware({
+        cpuModel: server.cpuModel ?? '',
+        cpuCores: server.cpuCores != null ? String(server.cpuCores) : '',
+        cpuThreads: server.cpuThreads != null ? String(server.cpuThreads) : '',
+        cpuClockGhz: server.cpuClockGhz != null ? String(server.cpuClockGhz) : '',
+        memoryTotalTb: server.memoryTotalTb != null ? String(server.memoryTotalTb) : '',
+        memoryType: server.memoryType ?? '',
+        memoryModules: server.memoryModules ?? '',
+        storageTotalTb: server.storageTotalTb != null ? String(server.storageTotalTb) : '',
+        storageType: server.storageType ?? '',
+        storageRaidConfig: server.storageRaidConfig ?? '',
+        networkInterfaces: formatNetworkInterfaces(server.networkInterfaces),
+      })
+      setHwExpanded(Boolean(hasHw))
     } else if (open && mode === 'create') {
       setForm(INITIAL_FORM)
+      setHardware(INITIAL_HARDWARE)
+      setHwExpanded(false)
     }
     setErrors({})
     setApiError('')
@@ -142,10 +209,29 @@ export function ServerFormDialog({ mode, server, trigger, onSuccess }: ServerFor
     setErrors((prev) => ({ ...prev, [field]: undefined }))
   }, [])
 
+  const updateHardwareField = useCallback((field: keyof HardwareFormState, value: string) => {
+    setHardware((prev) => ({ ...prev, [field]: value }))
+  }, [])
+
   const mutation = useMutation({
     mutationFn: (data: ServerFormState) => {
+      const hwPayload = {
+        cpuModel: hardware.cpuModel || null,
+        cpuCores: hardware.cpuCores ? Number(hardware.cpuCores) : null,
+        cpuThreads: hardware.cpuThreads ? Number(hardware.cpuThreads) : null,
+        cpuClockGhz: hardware.cpuClockGhz ? Number(hardware.cpuClockGhz) : null,
+        memoryTotalTb: hardware.memoryTotalTb ? Number(hardware.memoryTotalTb) : null,
+        memoryType: hardware.memoryType || null,
+        memoryModules: hardware.memoryModules || null,
+        storageTotalTb: hardware.storageTotalTb ? Number(hardware.storageTotalTb) : null,
+        storageType: hardware.storageType || null,
+        storageRaidConfig: hardware.storageRaidConfig || null,
+        networkInterfaces: hardware.networkInterfaces ? parseNetworkInterfaces(hardware.networkInterfaces) : null,
+      }
+
       const payload = {
         ...data,
+        ...hwPayload,
         sn: data.sn.toUpperCase(),
         assetTag: data.assetTag || null,
         mgmtIp: data.mgmtIp || null,
@@ -287,6 +373,136 @@ export function ServerFormDialog({ mode, server, trigger, onSuccess }: ServerFor
                 onChange={(e) => updateField('status', e.target.value)}
                 options={statusOptions}
               />
+
+              {/* Hardware Specs Accordion */}
+              <div className="border border-[var(--color-outline-variant)] bg-[var(--color-surface)]">
+                <button
+                  type="button"
+                  onClick={() => setHwExpanded((prev) => !prev)}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-[10px] font-bold text-[var(--color-primary)] uppercase tracking-widest hover:bg-[var(--color-surface-variant)]/30 transition-colors"
+                >
+                  <span
+                    className="material-symbols-outlined text-sm transition-transform"
+                    style={{ transform: hwExpanded ? 'rotate(90deg)' : 'rotate(0deg)' }}
+                  >
+                    chevron_right
+                  </span>
+                  {t('hardwareSpecsOptional')}
+                </button>
+
+                {hwExpanded ? (
+                  <div className="px-3 pb-4 pt-2 space-y-4 border-t border-[var(--color-outline-variant)]">
+                    {/* CPU */}
+                    <div>
+                      <div className="text-[9px] font-bold text-[var(--color-outline)] uppercase tracking-widest mb-2">CPU</div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <Input
+                          label={t('cpuModel')}
+                          value={hardware.cpuModel}
+                          onChange={(e) => updateHardwareField('cpuModel', e.target.value)}
+                          placeholder={t('cpuModelPlaceholder')}
+                          className="bg-[var(--color-surface-lowest)]"
+                        />
+                        <div className="grid grid-cols-3 gap-2">
+                          <Input
+                            label={t('cpuCores')}
+                            type="number"
+                            value={hardware.cpuCores}
+                            onChange={(e) => updateHardwareField('cpuCores', e.target.value)}
+                            className="bg-[var(--color-surface-lowest)]"
+                          />
+                          <Input
+                            label={t('cpuThreads')}
+                            type="number"
+                            value={hardware.cpuThreads}
+                            onChange={(e) => updateHardwareField('cpuThreads', e.target.value)}
+                            className="bg-[var(--color-surface-lowest)]"
+                          />
+                          <Input
+                            label={t('cpuClockGhz')}
+                            type="number"
+                            step="0.1"
+                            value={hardware.cpuClockGhz}
+                            onChange={(e) => updateHardwareField('cpuClockGhz', e.target.value)}
+                            className="bg-[var(--color-surface-lowest)]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Memory */}
+                    <div>
+                      <div className="text-[9px] font-bold text-[var(--color-outline)] uppercase tracking-widest mb-2">{t('hardwareProfileMemory')}</div>
+                      <div className="grid grid-cols-3 gap-3">
+                        <Input
+                          label={t('memoryTotal')}
+                          type="number"
+                          step="0.1"
+                          value={hardware.memoryTotalTb}
+                          onChange={(e) => updateHardwareField('memoryTotalTb', e.target.value)}
+                          className="bg-[var(--color-surface-lowest)]"
+                        />
+                        <Input
+                          label={t('memoryTypeName')}
+                          value={hardware.memoryType}
+                          onChange={(e) => updateHardwareField('memoryType', e.target.value)}
+                          placeholder={t('memoryTypePlaceholder')}
+                          className="bg-[var(--color-surface-lowest)]"
+                        />
+                        <Input
+                          label={t('memoryModulesLabel')}
+                          value={hardware.memoryModules}
+                          onChange={(e) => updateHardwareField('memoryModules', e.target.value)}
+                          placeholder={t('memoryModulesPlaceholder')}
+                          className="bg-[var(--color-surface-lowest)]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Storage */}
+                    <div>
+                      <div className="text-[9px] font-bold text-[var(--color-outline)] uppercase tracking-widest mb-2">{t('hardwareProfileStorage')}</div>
+                      <div className="grid grid-cols-3 gap-3">
+                        <Input
+                          label={t('storageTotal')}
+                          type="number"
+                          step="0.01"
+                          value={hardware.storageTotalTb}
+                          onChange={(e) => updateHardwareField('storageTotalTb', e.target.value)}
+                          className="bg-[var(--color-surface-lowest)]"
+                        />
+                        <Input
+                          label={t('storageTypeName')}
+                          value={hardware.storageType}
+                          onChange={(e) => updateHardwareField('storageType', e.target.value)}
+                          placeholder={t('storageTypePlaceholder')}
+                          className="bg-[var(--color-surface-lowest)]"
+                        />
+                        <Input
+                          label={t('raidConfig')}
+                          value={hardware.storageRaidConfig}
+                          onChange={(e) => updateHardwareField('storageRaidConfig', e.target.value)}
+                          placeholder={t('raidConfigPlaceholder')}
+                          className="bg-[var(--color-surface-lowest)]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Network */}
+                    <div>
+                      <div className="text-[9px] font-bold text-[var(--color-outline)] uppercase tracking-widest mb-2">{t('hardwareProfileNetwork')}</div>
+                      <Textarea
+                        label={t('networkInterfacesLabel')}
+                        value={hardware.networkInterfaces}
+                        onChange={(e) => updateHardwareField('networkInterfaces', e.target.value)}
+                        placeholder={t('networkInterfacesPlaceholder')}
+                        mono
+                        className="bg-[var(--color-surface-lowest)] min-h-[60px]"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </div>
 
               {apiError ? (
                 <div className="text-[10px] text-[var(--color-error)] bg-[var(--color-error-container)]/10 px-3 py-2 border-l-2 border-[var(--color-error)]">

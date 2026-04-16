@@ -10,6 +10,16 @@ interface ParsedRow {
   readonly org: string
   readonly memory: string
   readonly storage: string
+  readonly cpuModel: string
+  readonly cpuCores: string
+  readonly cpuThreads: string
+  readonly cpuClockGhz: string
+  readonly memoryTotalTb: string
+  readonly memoryType: string
+  readonly memoryModules: string
+  readonly storageTotalTb: string
+  readonly storageType: string
+  readonly storageRaidConfig: string
   readonly [key: string]: string
 }
 
@@ -72,6 +82,28 @@ function normalizeHeader(header: string): string {
     hdd: 'storage',
     ssd: 'storage',
     country: 'country',
+    // Hardware spec columns
+    cpumodel: 'cpuModel',
+    cpu: 'cpuModel',
+    cpucores: 'cpuCores',
+    cores: 'cpuCores',
+    cputhreads: 'cpuThreads',
+    threads: 'cpuThreads',
+    cpuclock: 'cpuClockGhz',
+    cpughz: 'cpuClockGhz',
+    clockghz: 'cpuClockGhz',
+    memorytb: 'memoryTotalTb',
+    memorytotal: 'memoryTotalTb',
+    ramtb: 'memoryTotalTb',
+    memorytype: 'memoryType',
+    memtype: 'memoryType',
+    memorymodules: 'memoryModules',
+    storagetb: 'storageTotalTb',
+    storagetotal: 'storageTotalTb',
+    storagetype: 'storageType',
+    disktype: 'storageType',
+    raid: 'storageRaidConfig',
+    raidconfig: 'storageRaidConfig',
   }
   return map[h] ?? h
 }
@@ -95,6 +127,16 @@ function parseRows(data: unknown[][]): readonly ParsedRow[] {
       org: '',
       memory: '',
       storage: '',
+      cpuModel: '',
+      cpuCores: '',
+      cpuThreads: '',
+      cpuClockGhz: '',
+      memoryTotalTb: '',
+      memoryType: '',
+      memoryModules: '',
+      storageTotalTb: '',
+      storageType: '',
+      storageRaidConfig: '',
     }
 
     for (let j = 0; j < headers.length; j++) {

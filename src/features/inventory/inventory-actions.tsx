@@ -57,6 +57,16 @@ export function InventoryActions({ totalNodes }: InventoryActionsProps) {
         [t('exportColDataCenter')]: s.dataCenter?.name ?? '',
         'BG/BU': `${s.businessGroup}/${s.businessDivision}`,
         Status: s.status,
+        [t('exportColCpuModel')]: s.cpuModel ?? '',
+        [t('exportColCpuCores')]: s.cpuCores ?? '',
+        [t('exportColCpuThreads')]: s.cpuThreads ?? '',
+        [t('exportColCpuClock')]: s.cpuClockGhz ?? '',
+        [t('exportColMemoryTotal')]: s.memoryTotalTb ?? '',
+        [t('exportColMemoryType')]: s.memoryType ?? '',
+        [t('exportColMemoryModules')]: s.memoryModules ?? '',
+        [t('exportColStorageTotal')]: s.storageTotalTb ?? '',
+        [t('exportColStorageType')]: s.storageType ?? '',
+        [t('exportColRaidConfig')]: s.storageRaidConfig ?? '',
       }))
 
       exportToExcel(rows, `GIDC-Server-Inventory-${todayStamp()}`, t('exportColServers'))

@@ -146,6 +146,7 @@ export interface StagingRow {
   readonly originalValue: string | null
   readonly matchConfidence: number | null
   readonly suggestedMatch: string | null
+  readonly hardwareData: Record<string, unknown> | null
   readonly committed: boolean
   readonly createdAt: string
 }
