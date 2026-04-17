@@ -3,14 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { useUiStore } from '@/stores/ui-store'
 import { useAuthStore } from '@/stores/auth-store'
-import { hasPermission, isReadOnly } from '@/lib/permissions'
+import { hasPermission, isReadOnly, type PermissionKey } from '@/lib/permissions'
 import type { UserRole } from '@/types'
 
 interface NavItem {
   readonly label: string
   readonly icon: string
   readonly to: string
-  readonly requiredPermission?: string
+  readonly requiredPermission?: PermissionKey
 }
 
 interface NavGroup {
@@ -55,8 +55,7 @@ function filterNavGroups(groups: readonly NavGroup[], role: UserRole): readonly 
       ...group,
       items: group.items.filter((item) => {
         if (!item.requiredPermission) return true
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        return hasPermission(role, item.requiredPermission as any)
+        return hasPermission(role, item.requiredPermission)
       }),
     }))
     .filter((group) => group.items.length > 0)
@@ -93,7 +92,7 @@ export function Sidebar() {
   const user = useAuthStore((s) => s.user)
   const allGroups = useNavGroups()
 
-  const role = (user?.role ?? 'guest_viewer') as UserRole
+  const role = (user?.role ?? 'guest_viewer')
   const groups = filterNavGroups(allGroups, role)
   const readOnly = isReadOnly(role)
 

@@ -1,8 +1,15 @@
 import { Hono } from 'hono'
+import { zValidator } from '@hono/zod-validator'
 import { prisma } from '../db.js'
 import { authMiddleware, getUser } from '../middleware.js'
 import { requirePermission } from '../lib/rbac.js'
 import { clearFuseCache } from '../lib/normalization.js'
+import {
+  dictionaryCreateSchema,
+  dictionaryUpdateSchema,
+  aliasRequestCreateSchema,
+  aliasRequestDecisionSchema,
+} from '../schemas.js'
 
 const dictionary = new Hono()
 
@@ -21,20 +28,16 @@ dictionary.get('/', async (c) => {
   return c.json({ success: true, data: entries })
 })
 
-dictionary.post('/', requirePermission('canEditDictionary'), async (c) => {
+dictionary.post('/', requirePermission('canEditDictionary'), zValidator('json', dictionaryCreateSchema), async (c) => {
   const { userId } = getUser(c)
-  const body = await c.req.json()
-
-  if (!body.category || !body.standardVal) {
-    return c.json({ success: false, error: 'Missing required fields: category, standardVal' }, 400)
-  }
+  const body = c.req.valid('json')
 
   const entry = await prisma.dictionary.create({
     data: {
       category: body.category,
       standardVal: body.standardVal,
-      aliasVals: body.aliasVals ?? [],
-      autoMap: body.autoMap ?? true,
+      aliasVals: body.aliasVals,
+      autoMap: body.autoMap,
     },
   })
 
@@ -54,10 +57,10 @@ dictionary.post('/', requirePermission('canEditDictionary'), async (c) => {
   return c.json({ success: true, data: entry }, 201)
 })
 
-dictionary.put('/:id', requirePermission('canEditDictionary'), async (c) => {
+dictionary.put('/:id', requirePermission('canEditDictionary'), zValidator('json', dictionaryUpdateSchema), async (c) => {
   const id = c.req.param('id')
   const { userId } = getUser(c)
-  const body = await c.req.json()
+  const body = c.req.valid('json')
 
   const existing = await prisma.dictionary.findUnique({ where: { id } })
   if (!existing) {
@@ -104,21 +107,17 @@ dictionary.get('/requests', async (c) => {
   return c.json({ success: true, data: requests })
 })
 
-dictionary.post('/requests', async (c) => {
+dictionary.post('/requests', zValidator('json', aliasRequestCreateSchema), async (c) => {
   const { userId } = getUser(c)
-  const body = await c.req.json()
-
-  if (!body.proposedAlias || !body.targetStandard) {
-    return c.json({ success: false, error: 'Missing required fields: proposedAlias, targetStandard' }, 400)
-  }
+  const body = c.req.valid('json')
 
   const request = await prisma.aliasRequest.create({
     data: {
       proposedAlias: body.proposedAlias,
       targetStandard: body.targetStandard,
-      confidence: body.confidence ?? 0,
-      requestor: body.requestor ?? 'unknown',
-      region: body.region ?? 'unknown',
+      confidence: body.confidence,
+      requestor: body.requestor,
+      region: body.region,
       status: 'pending',
     },
   })
@@ -136,14 +135,10 @@ dictionary.post('/requests', async (c) => {
   return c.json({ success: true, data: request }, 201)
 })
 
-dictionary.put('/requests/:id', requirePermission('canApproveAliases'), async (c) => {
+dictionary.put('/requests/:id', requirePermission('canApproveAliases'), zValidator('json', aliasRequestDecisionSchema), async (c) => {
   const id = c.req.param('id')
   const { userId } = getUser(c)
-  const body = await c.req.json()
-
-  if (!body.status || !['approved', 'rejected'].includes(body.status)) {
-    return c.json({ success: false, error: 'Status must be "approved" or "rejected"' }, 400)
-  }
+  const body = c.req.valid('json')
 
   const existing = await prisma.aliasRequest.findUnique({ where: { id } })
   if (!existing) {

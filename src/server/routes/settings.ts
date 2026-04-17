@@ -1,7 +1,9 @@
 import { Hono } from 'hono'
+import { zValidator } from '@hono/zod-validator'
 import { prisma } from '../db.js'
 import { authMiddleware, getUser } from '../middleware.js'
 import { requirePermission } from '../lib/rbac.js'
+import { rbacMatrixUpdateSchema } from '../schemas.js'
 
 const RBAC_MATRIX: Record<string, Record<string, readonly string[]>> = {
   central_admin: {
@@ -61,9 +63,9 @@ settings.get('/rbac', (c) => {
   return c.json({ success: true, data: rbacMatrix })
 })
 
-settings.put('/rbac', requirePermission('canEditRbac'), async (c) => {
+settings.put('/rbac', requirePermission('canEditRbac'), zValidator('json', rbacMatrixUpdateSchema), async (c) => {
   const { userId } = getUser(c)
-  const body = await c.req.json()
+  const body = c.req.valid('json')
 
   const before = { ...rbacMatrix }
   rbacMatrix = { ...rbacMatrix, ...body }
