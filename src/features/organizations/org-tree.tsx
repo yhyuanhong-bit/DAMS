@@ -51,7 +51,7 @@ function TreeNode({
         {hasChildren && (
           <div className="flex gap-12 relative">
             <div className="absolute top-[-32px] left-[15%] right-[15%] h-0.5 bg-outline-variant/30" />
-            {node.children!.map((child) => (
+            {node.children.map((child) => (
               <TreeNode
                 key={child.id}
                 node={child}
@@ -90,7 +90,7 @@ function TreeNode({
         </div>
         {hasChildren && (
           <div className="space-y-4">
-            {node.children!.map((child) => (
+            {node.children.map((child) => (
               <TreeNode
                 key={child.id}
                 node={child}

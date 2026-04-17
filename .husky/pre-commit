@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+# Lint only staged files (fast). Then run full typecheck and i18n check
+# since they can catch cross-file regressions that per-file lint misses.
+npx lint-staged
+npm run typecheck
+npm run check:i18n
