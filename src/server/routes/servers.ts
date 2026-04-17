@@ -1,8 +1,16 @@
 import { Hono } from 'hono'
+import { zValidator } from '@hono/zod-validator'
 import { prisma } from '../db.js'
 import { authMiddleware, getUser } from '../middleware.js'
 import { requirePermission, requireRole, getPermissions } from '../lib/rbac.js'
 import { serverScopeFilter } from '../lib/scope.js'
+import {
+  serverCreateSchema,
+  serverUpdateSchema,
+  serverBulkStatusSchema,
+  serverBulkTransferSchema,
+  serverBulkDeleteSchema,
+} from '../schemas.js'
 import type { Prisma } from '../../generated/prisma/client.js'
 
 const servers = new Hono()
@@ -141,13 +149,9 @@ servers.get('/:id/lifecycle', async (c) => {
   return c.json({ success: true, data: events })
 })
 
-servers.post('/', requirePermission('canEditServers'), async (c) => {
+servers.post('/', requirePermission('canEditServers'), zValidator('json', serverCreateSchema), async (c) => {
   const user = getUser(c)
-  const body = await c.req.json()
-
-  if (!body.sn || !body.brand || !body.model || !body.subGroup || !body.businessGroup || !body.businessDivision || !body.uploaderUnitCode) {
-    return c.json({ success: false, error: 'Missing required fields: sn, brand, model, subGroup, businessGroup, businessDivision, uploaderUnitCode' }, 400)
-  }
+  const body = c.req.valid('json')
 
   // Non-admin roles must upload for their own org only
   const perms = getPermissions(user.role)
@@ -160,68 +164,59 @@ servers.post('/', requirePermission('canEditServers'), async (c) => {
     return c.json({ success: false, error: 'Server with this serial number already exists' }, 409)
   }
 
-  const server = await prisma.server.create({
-    data: {
-      sn: body.sn.toUpperCase(),
-      assetTag: body.assetTag ?? null,
-      brand: body.brand,
-      model: body.model,
-      mgmtIp: body.mgmtIp ?? null,
-      dataCenterId: body.dataCenterId ?? null,
-      subGroup: body.subGroup,
-      businessGroup: body.businessGroup,
-      businessDivision: body.businessDivision,
-      status: body.status ?? 'active',
-      uploaderUnitCode: body.uploaderUnitCode,
-      lastModifiedBy: user.userId,
-      cpuModel: body.cpuModel ?? null,
-      cpuCores: body.cpuCores ?? null,
-      cpuThreads: body.cpuThreads ?? null,
-      cpuClockGhz: body.cpuClockGhz ?? null,
-      memoryTotalTb: body.memoryTotalTb ?? null,
-      memoryType: body.memoryType ?? null,
-      storageTotalTb: body.storageTotalTb ?? null,
-      storageType: body.storageType ?? null,
-      storageRaidConfig: body.storageRaidConfig ?? null,
-    },
-  })
-
-  await prisma.lifecycleEvent.create({
-    data: {
-      serverId: server.sn,
-      event: 'procurement',
-      actor: user.userId,
-      detail: `Server ${server.sn} created`,
-    },
-  })
-
-  await prisma.auditLog.create({
-    data: {
-      action: 'create',
-      entity: 'server',
-      entityId: server.sn,
-      actor: user.userId,
-      detail: `Created server ${server.sn}`,
-      metadata: { brand: server.brand, model: server.model, uploaderUnitCode: server.uploaderUnitCode },
-    },
-  })
+  const sn = body.sn.toUpperCase()
+  const [server] = await prisma.$transaction([
+    prisma.server.create({
+      data: {
+        sn,
+        assetTag: body.assetTag ?? null,
+        brand: body.brand,
+        model: body.model,
+        mgmtIp: body.mgmtIp ?? null,
+        dataCenterId: body.dataCenterId ?? null,
+        subGroup: body.subGroup,
+        businessGroup: body.businessGroup,
+        businessDivision: body.businessDivision,
+        status: body.status,
+        uploaderUnitCode: body.uploaderUnitCode,
+        lastModifiedBy: user.userId,
+        cpuModel: body.cpuModel ?? null,
+        cpuCores: body.cpuCores ?? null,
+        cpuThreads: body.cpuThreads ?? null,
+        cpuClockGhz: body.cpuClockGhz ?? null,
+        memoryTotalTb: body.memoryTotalTb ?? null,
+        memoryType: body.memoryType ?? null,
+        storageTotalTb: body.storageTotalTb ?? null,
+        storageType: body.storageType ?? null,
+        storageRaidConfig: body.storageRaidConfig ?? null,
+      },
+    }),
+    prisma.lifecycleEvent.create({
+      data: {
+        serverId: sn,
+        event: 'procurement',
+        actor: user.userId,
+        detail: `Server ${sn} created`,
+      },
+    }),
+    prisma.auditLog.create({
+      data: {
+        action: 'create',
+        entity: 'server',
+        entityId: sn,
+        actor: user.userId,
+        detail: `Created server ${sn}`,
+        metadata: { brand: body.brand, model: body.model, uploaderUnitCode: body.uploaderUnitCode },
+      },
+    }),
+  ])
 
   return c.json({ success: true, data: server }, 201)
 })
 
-servers.put('/bulk-status', requirePermission('canEditServers'), async (c) => {
+servers.put('/bulk-status', requirePermission('canEditServers'), zValidator('json', serverBulkStatusSchema), async (c) => {
   const user = getUser(c)
-  const body = await c.req.json()
-  const { sns, status } = body
-
-  if (!Array.isArray(sns) || sns.length === 0 || !status) {
-    return c.json({ success: false, error: 'Missing required fields: sns (array), status' }, 400)
-  }
-
-  const allowedStatuses = ['active', 'standby', 'down', 'staging', 'maintenance']
-  if (!allowedStatuses.includes(status)) {
-    return c.json({ success: false, error: `Invalid status. Allowed: ${allowedStatuses.join(', ')}` }, 400)
-  }
+  const { sns, status } = c.req.valid('json')
 
   const scopeFilter = await serverScopeFilter(user)
   const scopeWhere: Prisma.ServerWhereInput = {
@@ -229,72 +224,60 @@ servers.put('/bulk-status', requirePermission('canEditServers'), async (c) => {
     ...scopeFilter,
   }
 
-  const result = await prisma.server.updateMany({
-    where: scopeWhere,
-    data: { status, lastModifiedBy: user.userId },
-  })
-
-  await prisma.auditLog.create({
-    data: {
-      action: 'bulk_status',
-      entity: 'server',
-      entityId: null,
-      actor: user.userId,
-      detail: `Changed status of ${result.count} servers to ${status}`,
-      metadata: { sns, status, updated: result.count },
-    },
-  })
+  const [result] = await prisma.$transaction([
+    prisma.server.updateMany({
+      where: scopeWhere,
+      data: { status, lastModifiedBy: user.userId },
+    }),
+    prisma.auditLog.create({
+      data: {
+        action: 'bulk_status',
+        entity: 'server',
+        entityId: null,
+        actor: user.userId,
+        detail: `Changed status of ${sns.length} servers to ${status}`,
+        metadata: { sns, status },
+      },
+    }),
+  ])
 
   return c.json({ success: true, data: { updated: result.count } })
 })
 
-servers.put('/bulk-transfer', requirePermission('canEditServers'), async (c) => {
+servers.put('/bulk-transfer', requirePermission('canEditServers'), zValidator('json', serverBulkTransferSchema), async (c) => {
   const user = getUser(c)
-  const body = await c.req.json()
-  const { sns, fromOrgCode, toOrgCode } = body
-
-  if (!toOrgCode) {
-    return c.json({ success: false, error: 'Missing required field: toOrgCode' }, 400)
-  }
+  const { sns, fromOrgCode, toOrgCode } = c.req.valid('json')
 
   const scopeFilter = await serverScopeFilter(user)
 
-  let whereClause: Prisma.ServerWhereInput
-  if (Array.isArray(sns) && sns.length > 0) {
-    whereClause = { sn: { in: sns }, ...scopeFilter }
-  } else if (fromOrgCode) {
-    whereClause = { uploaderUnitCode: fromOrgCode, ...scopeFilter }
-  } else {
-    return c.json({ success: false, error: 'Missing required fields: sns (array) or fromOrgCode' }, 400)
-  }
+  const whereClause: Prisma.ServerWhereInput =
+    sns && sns.length > 0
+      ? { sn: { in: sns }, ...scopeFilter }
+      : { uploaderUnitCode: fromOrgCode as string, ...scopeFilter }
 
-  const result = await prisma.server.updateMany({
-    where: whereClause,
-    data: { uploaderUnitCode: toOrgCode, lastModifiedBy: user.userId },
-  })
-
-  await prisma.auditLog.create({
-    data: {
-      action: 'bulk_transfer',
-      entity: 'server',
-      entityId: null,
-      actor: user.userId,
-      detail: `Transferred ${result.count} servers to ${toOrgCode}`,
-      metadata: { sns: sns ?? null, fromOrgCode: fromOrgCode ?? null, toOrgCode, transferred: result.count },
-    },
-  })
+  const [result] = await prisma.$transaction([
+    prisma.server.updateMany({
+      where: whereClause,
+      data: { uploaderUnitCode: toOrgCode, lastModifiedBy: user.userId },
+    }),
+    prisma.auditLog.create({
+      data: {
+        action: 'bulk_transfer',
+        entity: 'server',
+        entityId: null,
+        actor: user.userId,
+        detail: `Transferred servers to ${toOrgCode}`,
+        metadata: { sns: sns ?? null, fromOrgCode: fromOrgCode ?? null, toOrgCode },
+      },
+    }),
+  ])
 
   return c.json({ success: true, data: { transferred: result.count } })
 })
 
-servers.delete('/bulk', requirePermission('canEditServers'), async (c) => {
+servers.delete('/bulk', requirePermission('canEditServers'), zValidator('json', serverBulkDeleteSchema), async (c) => {
   const user = getUser(c)
-  const body = await c.req.json()
-  const { sns } = body
-
-  if (!Array.isArray(sns) || sns.length === 0) {
-    return c.json({ success: false, error: 'Missing required field: sns (array)' }, 400)
-  }
+  const { sns } = c.req.valid('json')
 
   const scopeFilter = await serverScopeFilter(user)
   const scopeWhere: Prisma.ServerWhereInput = {
@@ -303,40 +286,44 @@ servers.delete('/bulk', requirePermission('canEditServers'), async (c) => {
     ...scopeFilter,
   }
 
-  const result = await prisma.server.updateMany({
-    where: scopeWhere,
-    data: { status: 'decommissioned', lastModifiedBy: user.userId },
-  })
+  // Restrict lifecycle events to SNs that actually got updated (respecting scopeWhere).
+  // Avoids writing events for non-existent or out-of-scope SNs, which previously
+  // required swallowing errors with .catch(() => {}).
+  const affected = await prisma.server.findMany({ where: scopeWhere, select: { sn: true } })
+  const affectedSns = affected.map((s) => s.sn)
 
-  for (const sn of sns) {
-    await prisma.lifecycleEvent.create({
-      data: {
+  const [result] = await prisma.$transaction([
+    prisma.server.updateMany({
+      where: scopeWhere,
+      data: { status: 'decommissioned', deletedAt: new Date(), lastModifiedBy: user.userId },
+    }),
+    prisma.lifecycleEvent.createMany({
+      data: affectedSns.map((sn) => ({
         serverId: sn,
         event: 'decommission',
         actor: user.userId,
         detail: `Server ${sn} bulk decommissioned`,
+      })),
+    }),
+    prisma.auditLog.create({
+      data: {
+        action: 'bulk_decommission',
+        entity: 'server',
+        entityId: null,
+        actor: user.userId,
+        detail: `Bulk decommissioned ${affectedSns.length} servers`,
+        metadata: { sns, decommissioned: affectedSns.length },
       },
-    }).catch(() => { /* skip if server doesn't exist */ })
-  }
-
-  await prisma.auditLog.create({
-    data: {
-      action: 'bulk_decommission',
-      entity: 'server',
-      entityId: null,
-      actor: user.userId,
-      detail: `Bulk decommissioned ${result.count} servers`,
-      metadata: { sns, decommissioned: result.count },
-    },
-  })
+    }),
+  ])
 
   return c.json({ success: true, data: { decommissioned: result.count } })
 })
 
-servers.put('/:id', requirePermission('canEditServers'), async (c) => {
+servers.put('/:id', requirePermission('canEditServers'), zValidator('json', serverUpdateSchema), async (c) => {
   const id = c.req.param('id')
   const user = getUser(c)
-  const body = await c.req.json()
+  const updateData = c.req.valid('json')
 
   const existing = await prisma.server.findUnique({ where: { sn: id } })
   if (!existing) {
@@ -348,8 +335,6 @@ servers.put('/:id', requirePermission('canEditServers'), async (c) => {
   if (perms.dataScope !== 'global' && existing.uploaderUnitCode !== user.orgCode) {
     return c.json({ success: false, error: 'You can only edit servers in your own organization' }, 403)
   }
-
-  const { sn: _sn, createdAt: _ca, updatedAt: _ua, lifecycleEvents: _le, dataCenter: _dc, ...updateData } = body
 
   // Detect hardware field changes before update
   const hwFields: ReadonlyArray<{ readonly key: string; readonly label: string }> = [
@@ -377,33 +362,41 @@ servers.put('/:id', requirePermission('canEditServers'), async (c) => {
     }
   }
 
-  const server = await prisma.server.update({
-    where: { sn: id },
-    data: { ...updateData, lastModifiedBy: user.userId },
-  })
-
-  // Create lifecycle event for hardware changes
+  const txOps: Prisma.PrismaPromise<unknown>[] = [
+    prisma.server.update({
+      where: { sn: id },
+      data: { ...updateData, lastModifiedBy: user.userId } as Prisma.ServerUncheckedUpdateInput,
+    }),
+  ]
   if (changedHwLabels.length > 0) {
-    await prisma.lifecycleEvent.create({
-      data: {
-        serverId: server.sn,
-        event: 'Hardware Specification Updated',
-        actor: user.userId,
-        detail: `Updated: ${changedHwLabels.join(', ')}`,
-      },
-    })
+    txOps.push(
+      prisma.lifecycleEvent.create({
+        data: {
+          serverId: id,
+          event: 'Hardware Specification Updated',
+          actor: user.userId,
+          detail: `Updated: ${changedHwLabels.join(', ')}`,
+        },
+      }),
+    )
   }
+  txOps.push(
+    prisma.auditLog.create({
+      data: {
+        action: 'update',
+        entity: 'server',
+        entityId: id,
+        actor: user.userId,
+        detail: `Updated server ${id}`,
+        metadata: {
+          before: { brand: existing.brand, model: existing.model, status: existing.status },
+          after: { brand: updateData.brand ?? existing.brand, model: updateData.model ?? existing.model, status: updateData.status ?? existing.status },
+        },
+      },
+    }),
+  )
 
-  await prisma.auditLog.create({
-    data: {
-      action: 'update',
-      entity: 'server',
-      entityId: server.sn,
-      actor: user.userId,
-      detail: `Updated server ${server.sn}`,
-      metadata: { before: { brand: existing.brand, model: existing.model, status: existing.status }, after: { brand: server.brand, model: server.model, status: server.status } },
-    },
-  })
+  const [server] = await prisma.$transaction(txOps)
 
   return c.json({ success: true, data: server })
 })
@@ -451,30 +444,31 @@ servers.delete('/:id', requireRole('central_admin', 'subgroup_admin'), async (c)
     return c.json({ success: false, error: 'You can only decommission servers in your own scope' }, 403)
   }
 
-  const server = await prisma.server.update({
-    where: { sn: id },
-    data: { status: 'decommissioned', lastModifiedBy: user.userId },
-  })
-
-  await prisma.lifecycleEvent.create({
-    data: {
-      serverId: server.sn,
-      event: 'decommission',
-      actor: user.userId,
-      detail: `Server ${server.sn} decommissioned (soft delete)`,
-    },
-  })
-
-  await prisma.auditLog.create({
-    data: {
-      action: 'delete',
-      entity: 'server',
-      entityId: server.sn,
-      actor: user.userId,
-      detail: `Soft-deleted server ${server.sn}`,
-      metadata: { previousStatus: existing.status },
-    },
-  })
+  const sn = existing.sn
+  const [server] = await prisma.$transaction([
+    prisma.server.update({
+      where: { sn },
+      data: { status: 'decommissioned', deletedAt: new Date(), lastModifiedBy: user.userId },
+    }),
+    prisma.lifecycleEvent.create({
+      data: {
+        serverId: sn,
+        event: 'decommission',
+        actor: user.userId,
+        detail: `Server ${sn} decommissioned (soft delete)`,
+      },
+    }),
+    prisma.auditLog.create({
+      data: {
+        action: 'delete',
+        entity: 'server',
+        entityId: sn,
+        actor: user.userId,
+        detail: `Soft-deleted server ${sn}`,
+        metadata: { previousStatus: existing.status },
+      },
+    }),
+  ])
 
   return c.json({ success: true, data: server })
 })

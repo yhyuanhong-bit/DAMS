@@ -20,6 +20,9 @@ export const Route = createFileRoute('/_app')({
         }
       }
 
+      // TanStack Router's redirect() returns a special signal object that is
+      // intentionally thrown — not a standard Error. Suppress the rule here.
+      // eslint-disable-next-line @typescript-eslint/only-throw-error
       throw redirect({ to: '/login' })
     }
   },

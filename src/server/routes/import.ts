@@ -1,8 +1,10 @@
 import { Hono } from 'hono'
+import { zValidator } from '@hono/zod-validator'
 import { prisma } from '../db.js'
 import { authMiddleware, getUser } from '../middleware.js'
 import { requirePermission } from '../lib/rbac.js'
 import { sanitizeSN, fuzzyMatch, clearFuseCache } from '../lib/normalization.js'
+import { importCommitSchema, importUploadSchema } from '../schemas.js'
 
 const importRoutes = new Hono()
 
@@ -21,36 +23,32 @@ importRoutes.get('/staging', async (c) => {
     orderBy: { createdAt: 'desc' },
   })
 
-  // Enrich rows with existing server data for upsert preview
-  const enrichedRows = await Promise.all(
-    rows.map(async (row) => {
-      const existingServer = await prisma.server.findUnique({
-        where: { sn: row.assetId.toUpperCase() },
-        select: {
-          sn: true,
-          brand: true,
-          model: true,
-          status: true,
-          mgmtIp: true,
-          subGroup: true,
-          businessGroup: true,
-        },
-      })
+  // Batch-load matching servers in a single query to avoid N+1.
+  const snSet = Array.from(new Set(rows.map((r) => r.assetId.toUpperCase())))
+  const existingServers = await prisma.server.findMany({
+    where: { sn: { in: snSet } },
+    select: {
+      sn: true,
+      brand: true,
+      model: true,
+      status: true,
+      mgmtIp: true,
+      subGroup: true,
+      businessGroup: true,
+    },
+  })
+  const serverBySn = new Map(existingServers.map((s) => [s.sn, s]))
 
-      const changedFields: string[] = []
-      if (existingServer) {
-        const resolvedBrand = row.correctedValue ?? row.sourceAlias
-        if (existingServer.brand !== resolvedBrand) changedFields.push('brand')
-        if (row.location && row.location !== existingServer.sn) changedFields.push('location')
-      }
-
-      return {
-        ...row,
-        existingServer: existingServer ?? null,
-        changedFields,
-      }
-    }),
-  )
+  const enrichedRows = rows.map((row) => {
+    const existingServer = serverBySn.get(row.assetId.toUpperCase()) ?? null
+    const changedFields: string[] = []
+    if (existingServer) {
+      const resolvedBrand = row.correctedValue ?? row.sourceAlias
+      if (existingServer.brand !== resolvedBrand) changedFields.push('brand')
+      if (row.location && row.location !== existingServer.sn) changedFields.push('location')
+    }
+    return { ...row, existingServer, changedFields }
+  })
 
   return c.json({ success: true, data: enrichedRows })
 })
@@ -78,162 +76,157 @@ interface UploadRow {
   readonly storageRaidConfig?: string
 }
 
-importRoutes.post('/upload', requirePermission('canImport'), async (c) => {
+importRoutes.post('/upload', requirePermission('canImport'), zValidator('json', importUploadSchema), async (c) => {
   const { userId } = getUser(c)
-  const body = await c.req.json<{
-    batchId?: string
-    rows?: readonly UploadRow[]
-  }>()
-
-  if (!body.rows || !Array.isArray(body.rows) || body.rows.length === 0) {
-    return c.json({ success: false, error: 'rows array is required and must not be empty' }, 400)
-  }
+  const validated = c.req.valid('json')
+  const body = { batchId: validated.batchId, rows: validated.rows as unknown as readonly UploadRow[] }
 
   const batchId = body.batchId ?? `BATCH-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Date.now()).slice(-3)}`
 
-  // Load full dictionary for fuzzy matching
+  // Load full dictionary once for fuzzy matching
   const dictEntries = await prisma.dictionary.findMany()
-
-  // Clear fuse cache to pick up any recent dictionary changes
   clearFuseCache()
 
-  const created = await Promise.all(
-    body.rows.map(async (row) => {
-      // Step 1: Sanitize serial number
-      const sanitizedSN = sanitizeSN(row.assetId)
+  // Pre-compute all derived values for each row (no DB I/O).
+  interface PreparedRow {
+    readonly stagingData: {
+      batchId: string
+      assetId: string
+      type: string
+      location: string
+      sourceAlias: string
+      status: string
+      correctedValue: string | null
+      originalValue: string | null
+      matchConfidence: number | null
+      suggestedMatch: string | null
+      hardwareData: Record<string, string | number> | undefined
+      committed: false
+    }
+    readonly aliasRequests: Array<{
+      proposedAlias: string
+      targetStandard: string
+      confidence: number
+      requestor: string
+      region: string
+      status: string
+    }>
+  }
 
-      // Step 2: Fuzzy match brand against Dictionary(category=Brand)
-      const brandInput = row.brand ?? row.sourceAlias
-      const brandMatch = fuzzyMatch(brandInput, 'Brand', dictEntries)
+  // Chunked processing: yield to the event loop every CHUNK_SIZE rows so a
+  // large upload doesn't block other API requests for seconds. Proper queue
+  // (BullMQ/pg-boss) is a future improvement — tracked in docs/audit/FIX-PLAN.md.
+  const CHUNK_SIZE = 500
+  const prepared: PreparedRow[] = []
+  for (let i = 0; i < body.rows.length; i += CHUNK_SIZE) {
+    const chunk = body.rows.slice(i, i + CHUNK_SIZE)
+    for (const row of chunk) {
+    const sanitizedSN = sanitizeSN(row.assetId)
+    const brandInput = row.brand ?? row.sourceAlias
+    const brandMatch = fuzzyMatch(brandInput, 'Brand', dictEntries)
+    const orgMatch = row.org ? fuzzyMatch(row.org, 'Dept', dictEntries) : null
+    const locationMatch = row.location ? fuzzyMatch(row.location, 'Country', dictEntries) : null
 
-      // Step 3: Fuzzy match org/dept
-      const orgMatch = row.org ? fuzzyMatch(row.org, 'Dept', dictEntries) : null
+    const matches = [brandMatch, orgMatch, locationMatch].filter(Boolean) as Array<{
+      status: string
+      confidence: number
+      standardVal: string | null
+      original: string
+    }>
 
-      // Step 4: Fuzzy match location
-      const locationMatch = row.location ? fuzzyMatch(row.location, 'Country', dictEntries) : null
+    const hasActionRequired = matches.some((m) => m.status === 'action_required')
+    const hasAutoCorrected = matches.some((m) => m.status === 'auto_corrected')
 
-      // Step 5: Determine overall row status
-      const matches = [brandMatch, orgMatch, locationMatch].filter(Boolean) as Array<{
-        status: string
-        confidence: number
-        standardVal: string | null
-        original: string
-      }>
+    let overallStatus: string
+    let correctedValue: string | null = null
+    let originalValue: string | null = null
+    let matchConfidence: number | null = null
+    let suggestedMatch: string | null = null
 
-      const hasActionRequired = matches.some((m) => m.status === 'action_required')
-      const hasAutoCorrected = matches.some((m) => m.status === 'auto_corrected')
-
-      let overallStatus: string
-      let correctedValue: string | null = null
-      let originalValue: string | null = null
-      let matchConfidence: number | null = null
-      let suggestedMatch: string | null = null
-
-      if (hasActionRequired) {
-        overallStatus = 'action_required'
-        const actionMatch = matches.find((m) => m.status === 'action_required')
-        if (actionMatch) {
-          originalValue = actionMatch.original
-          matchConfidence = actionMatch.confidence
-          suggestedMatch = actionMatch.standardVal
-        }
-      } else if (hasAutoCorrected) {
-        overallStatus = 'auto_corrected'
-        const autoMatch = matches.find((m) => m.status === 'auto_corrected')
-        if (autoMatch) {
-          correctedValue = autoMatch.standardVal
-          originalValue = autoMatch.original
-          matchConfidence = autoMatch.confidence
-        }
-      } else {
-        overallStatus = 'ready'
-        matchConfidence = brandMatch.confidence
+    if (hasActionRequired) {
+      overallStatus = 'action_required'
+      const actionMatch = matches.find((m) => m.status === 'action_required')
+      if (actionMatch) {
+        originalValue = actionMatch.original
+        matchConfidence = actionMatch.confidence
+        suggestedMatch = actionMatch.standardVal
       }
-
-      // Step 6: Check if server with this SN already exists (for upsert preview)
-      const existingServer = await prisma.server.findUnique({
-        where: { sn: sanitizedSN.toUpperCase() },
-        select: {
-          sn: true,
-          brand: true,
-          model: true,
-          status: true,
-          mgmtIp: true,
-          subGroup: true,
-          businessGroup: true,
-        },
-      })
-
-      // Compute changed fields if existing
-      const changedFields: string[] = []
-      if (existingServer) {
-        const resolvedBrand = correctedValue ?? brandInput
-        if (existingServer.brand !== resolvedBrand) changedFields.push('brand')
-        if (row.model && existingServer.model !== row.model) changedFields.push('model')
-        if (row.ip && existingServer.mgmtIp !== row.ip) changedFields.push('mgmtIp')
-        const resolvedLocation = locationMatch?.standardVal ?? row.location
-        if (resolvedLocation && resolvedLocation !== existingServer.sn) changedFields.push('location')
+    } else if (hasAutoCorrected) {
+      overallStatus = 'auto_corrected'
+      const autoMatch = matches.find((m) => m.status === 'auto_corrected')
+      if (autoMatch) {
+        correctedValue = autoMatch.standardVal
+        originalValue = autoMatch.original
+        matchConfidence = autoMatch.confidence
       }
+    } else {
+      overallStatus = 'ready'
+      matchConfidence = brandMatch.confidence
+    }
 
-      // Build hardware data from row
-      const hwEntries: Array<[string, string | number]> = []
-      if (row.cpuModel) hwEntries.push(['cpuModel', String(row.cpuModel)])
-      if (row.cpuCores) hwEntries.push(['cpuCores', Number(row.cpuCores)])
-      if (row.cpuThreads) hwEntries.push(['cpuThreads', Number(row.cpuThreads)])
-      if (row.cpuClockGhz) hwEntries.push(['cpuClockGhz', Number(row.cpuClockGhz)])
-      if (row.memoryTotalTb) hwEntries.push(['memoryTotalTb', Number(row.memoryTotalTb)])
-      if (row.memoryType) hwEntries.push(['memoryType', String(row.memoryType)])
-      if (row.memoryModules) hwEntries.push(['memoryModules', String(row.memoryModules)])
-      if (row.storageTotalTb) hwEntries.push(['storageTotalTb', Number(row.storageTotalTb)])
-      if (row.storageType) hwEntries.push(['storageType', String(row.storageType)])
-      if (row.storageRaidConfig) hwEntries.push(['storageRaidConfig', String(row.storageRaidConfig)])
+    const hwEntries: Array<[string, string | number]> = []
+    if (row.cpuModel) hwEntries.push(['cpuModel', String(row.cpuModel)])
+    if (row.cpuCores) hwEntries.push(['cpuCores', Number(row.cpuCores)])
+    if (row.cpuThreads) hwEntries.push(['cpuThreads', Number(row.cpuThreads)])
+    if (row.cpuClockGhz) hwEntries.push(['cpuClockGhz', Number(row.cpuClockGhz)])
+    if (row.memoryTotalTb) hwEntries.push(['memoryTotalTb', Number(row.memoryTotalTb)])
+    if (row.memoryType) hwEntries.push(['memoryType', String(row.memoryType)])
+    if (row.memoryModules) hwEntries.push(['memoryModules', String(row.memoryModules)])
+    if (row.storageTotalTb) hwEntries.push(['storageTotalTb', Number(row.storageTotalTb)])
+    if (row.storageType) hwEntries.push(['storageType', String(row.storageType)])
+    if (row.storageRaidConfig) hwEntries.push(['storageRaidConfig', String(row.storageRaidConfig)])
 
-      const hasHardwareData = hwEntries.length > 0
+    const aliasRequests = matches
+      .filter((m) => m.status === 'action_required' && m.confidence >= 0.6 && m.standardVal)
+      .map((m) => ({
+        proposedAlias: m.original,
+        targetStandard: m.standardVal as string,
+        confidence: m.confidence,
+        requestor: 'SYSTEM_AUTOMATOR',
+        region: 'GLOBAL',
+        status: 'pending',
+      }))
 
-      // Step 7: Create StagingRow
-      const stagingRow = await prisma.stagingRow.create({
-        data: {
-          batchId,
-          assetId: sanitizedSN,
-          type: row.type || 'Server',
-          location: locationMatch?.standardVal ?? row.location,
-          sourceAlias: brandInput,
-          status: overallStatus,
-          correctedValue,
-          originalValue,
-          matchConfidence,
-          suggestedMatch,
-          hardwareData: hasHardwareData ? Object.fromEntries(hwEntries) : undefined,
-          committed: false,
-        },
-      })
+    prepared.push({
+      stagingData: {
+        batchId,
+        assetId: sanitizedSN,
+        type: row.type || 'Server',
+        location: locationMatch?.standardVal ?? row.location,
+        sourceAlias: brandInput,
+        status: overallStatus,
+        correctedValue,
+        originalValue,
+        matchConfidence,
+        suggestedMatch,
+        hardwareData: hwEntries.length > 0 ? Object.fromEntries(hwEntries) : undefined,
+        committed: false,
+      },
+      aliasRequests,
+    })
+    }
+    // Yield to the event loop between chunks so other requests can proceed
+    // during a large upload. Using setImmediate (not setTimeout 0) for minimal
+    // latency and to land after I/O callbacks.
+    if (i + CHUNK_SIZE < body.rows.length) {
+      await new Promise<void>((resolve) => setImmediate(resolve))
+    }
+  }
 
-      // Attach upsert metadata (non-persisted, returned in response only)
-      const enrichedRow = {
-        ...stagingRow,
-        existingServer: existingServer ?? null,
-        changedFields,
-      }
+  // Batch-insert staging rows and alias requests in a single transaction.
+  const aliasRequestsFlat = prepared.flatMap((p) => p.aliasRequests)
+  await prisma.$transaction([
+    prisma.stagingRow.createMany({ data: prepared.map((p) => p.stagingData) }),
+    ...(aliasRequestsFlat.length > 0
+      ? [prisma.aliasRequest.createMany({ data: aliasRequestsFlat })]
+      : []),
+  ])
 
-      // Step 8: Auto-create AliasRequest for medium-confidence matches
-      for (const match of matches) {
-        if (match.status === 'action_required' && match.confidence >= 0.60 && match.standardVal) {
-          await prisma.aliasRequest.create({
-            data: {
-              proposedAlias: match.original,
-              targetStandard: match.standardVal,
-              confidence: match.confidence,
-              requestor: 'SYSTEM_AUTOMATOR',
-              region: 'GLOBAL',
-              status: 'pending',
-            },
-          })
-        }
-      }
-
-      return enrichedRow
-    }),
-  )
+  // Fetch the rows we just inserted for response summary.
+  const created = await prisma.stagingRow.findMany({
+    where: { batchId },
+    orderBy: { createdAt: 'asc' },
+  })
 
   await prisma.auditLog.create({
     data: {
@@ -284,13 +277,9 @@ importRoutes.put('/staging/:id', async (c) => {
   return c.json({ success: true, data: row })
 })
 
-importRoutes.post('/commit', requirePermission('canImport'), async (c) => {
+importRoutes.post('/commit', requirePermission('canImport'), zValidator('json', importCommitSchema), async (c) => {
   const { userId } = getUser(c)
-  const body = await c.req.json<{ batchId?: string }>()
-
-  if (!body.batchId) {
-    return c.json({ success: false, error: 'batchId is required' }, 400)
-  }
+  const body = c.req.valid('json')
 
   const rows = await prisma.stagingRow.findMany({
     where: {
@@ -314,7 +303,19 @@ importRoutes.post('/commit', requirePermission('canImport'), async (c) => {
       const brand = row.correctedValue ?? row.sourceAlias
 
       // Extract hardware data from staging row
-      const hw = (row.hardwareData ?? {}) as Record<string, unknown>
+      interface HardwareData {
+        cpuModel?: string | number | null
+        cpuCores?: string | number | null
+        cpuThreads?: string | number | null
+        cpuClockGhz?: string | number | null
+        memoryTotalTb?: string | number | null
+        memoryType?: string | number | null
+        memoryModules?: string | number | null
+        storageTotalTb?: string | number | null
+        storageType?: string | number | null
+        storageRaidConfig?: string | number | null
+      }
+      const hw: HardwareData = (row.hardwareData ?? {}) as HardwareData
       const hwFields = {
         ...(hw.cpuModel != null ? { cpuModel: String(hw.cpuModel) } : {}),
         ...(hw.cpuCores != null ? { cpuCores: Number(hw.cpuCores) } : {}),

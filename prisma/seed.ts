@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { randomBytes } from "node:crypto";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
@@ -7,7 +8,19 @@ const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Refusing to seed in production — seed.ts wipes all tables");
+  }
+
+  const defaultPwd =
+    process.env.SEED_DEFAULT_PASSWORD && process.env.SEED_DEFAULT_PASSWORD.length >= 8
+      ? process.env.SEED_DEFAULT_PASSWORD
+      : randomBytes(12).toString("base64url");
+  const sharedHash = await bcrypt.hash(defaultPwd, 10);
+
   console.log("Seeding database...");
+  console.log(`  Default password for all seeded users: ${defaultPwd}`);
+  console.log("  (override with SEED_DEFAULT_PASSWORD env; rotate immediately after first login)");
 
   // Clean existing data (idempotent)
   await prisma.auditLog.deleteMany();
@@ -164,13 +177,11 @@ async function main() {
   console.log("  Organizations: 15 created");
 
   // ─── Users ───
-  const hashPassword = async (pw: string) => bcrypt.hash(pw, 10);
-
   const users = await Promise.all([
     prisma.user.create({
       data: {
         username: "admin",
-        passwordHash: await hashPassword("admin123"),
+        passwordHash: sharedHash,
         name: "系統管理員 (System Admin)",
         role: "central_admin",
         orgCode: "TITAN",
@@ -180,7 +191,7 @@ async function main() {
     prisma.user.create({
       data: {
         username: "subadmin",
-        passwordHash: await hashPassword("sub123"),
+        passwordHash: sharedHash,
         name: "林志明 (Lin Zhiming)",
         role: "subgroup_admin",
         orgCode: "CENTRAL-IT",
@@ -190,7 +201,7 @@ async function main() {
     prisma.user.create({
       data: {
         username: "auditor",
-        passwordHash: await hashPassword("audit123"),
+        passwordHash: sharedHash,
         name: "張雅琪 (Zhang Yaqi)",
         role: "audit_compliance",
         orgCode: "TITAN",
@@ -200,7 +211,7 @@ async function main() {
     prisma.user.create({
       data: {
         username: "operator",
-        passwordHash: await hashPassword("op123"),
+        passwordHash: sharedHash,
         name: "陳威廷 (Chen Weiting)",
         role: "inventory_operator",
         orgCode: "CLOUD-INFRA",
@@ -210,7 +221,7 @@ async function main() {
     prisma.user.create({
       data: {
         username: "guest",
-        passwordHash: await hashPassword("guest123"),
+        passwordHash: sharedHash,
         name: "Guest Viewer",
         role: "guest_viewer",
         orgCode: "AMERICAS",

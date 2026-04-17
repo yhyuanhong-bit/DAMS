@@ -1,8 +1,10 @@
 import { Hono } from 'hono'
+import { zValidator } from '@hono/zod-validator'
 import { prisma } from '../db.js'
 import { authMiddleware, getUser } from '../middleware.js'
 import { requirePermission } from '../lib/rbac.js'
 import { dataCenterScopeFilter } from '../lib/scope.js'
+import { dataCenterCreateSchema, dataCenterUpdateSchema } from '../schemas.js'
 
 const dataCenters = new Hono()
 
@@ -55,69 +57,67 @@ dataCenters.get('/:id', async (c) => {
   })
 })
 
-dataCenters.post('/', requirePermission('canEditDataCenters'), async (c) => {
+dataCenters.post('/', requirePermission('canEditDataCenters'), zValidator('json', dataCenterCreateSchema), async (c) => {
   const { userId } = getUser(c)
-  const body = await c.req.json()
+  const body = c.req.valid('json')
 
-  if (!body.name || !body.location || !body.country || !body.ownerUnitCode) {
-    return c.json({ success: false, error: 'Missing required fields: name, location, country, ownerUnitCode' }, 400)
-  }
-
-  const dc = await prisma.dataCenter.create({
-    data: {
-      name: body.name,
-      location: body.location,
-      country: body.country,
-      factory: body.factory ?? null,
-      building: body.building ?? null,
-      floor: body.floor ?? null,
-      ownerUnitCode: body.ownerUnitCode,
-      status: body.status ?? 'operational',
-      thermalEfficiency: body.thermalEfficiency ?? 0,
-      networkLoad: body.networkLoad ?? 0,
-    },
-  })
-
-  await prisma.auditLog.create({
-    data: {
-      action: 'create',
-      entity: 'datacenter',
-      entityId: dc.id,
-      actor: userId,
-      detail: `Created data center ${dc.name}`,
-      metadata: { name: dc.name, location: dc.location, country: dc.country, ownerUnitCode: dc.ownerUnitCode },
-    },
+  const dc = await prisma.$transaction(async (tx) => {
+    const created = await tx.dataCenter.create({
+      data: {
+        name: body.name,
+        location: body.location,
+        country: body.country,
+        factory: body.factory ?? null,
+        building: body.building ?? null,
+        floor: body.floor ?? null,
+        ownerUnitCode: body.ownerUnitCode,
+        status: body.status,
+        thermalEfficiency: body.thermalEfficiency,
+        networkLoad: body.networkLoad,
+      },
+    })
+    await tx.auditLog.create({
+      data: {
+        action: 'create',
+        entity: 'datacenter',
+        entityId: created.id,
+        actor: userId,
+        detail: `Created data center ${created.name}`,
+        metadata: { name: created.name, location: created.location, country: created.country, ownerUnitCode: created.ownerUnitCode },
+      },
+    })
+    return created
   })
 
   return c.json({ success: true, data: dc }, 201)
 })
 
-dataCenters.put('/:id', requirePermission('canEditDataCenters'), async (c) => {
+dataCenters.put('/:id', requirePermission('canEditDataCenters'), zValidator('json', dataCenterUpdateSchema), async (c) => {
   const id = c.req.param('id')
   const { userId } = getUser(c)
-  const body = await c.req.json()
+  const updateData = c.req.valid('json')
 
   const existing = await prisma.dataCenter.findUnique({ where: { id } })
   if (!existing) {
     return c.json({ success: false, error: 'Data center not found' }, 404)
   }
 
-  const { id: _id, createdAt: _ca, updatedAt: _ua, servers: _s, ownerOrg: _oo, _count, ...updateData } = body
-
-  const dc = await prisma.dataCenter.update({
-    where: { id },
-    data: updateData,
-  })
-
-  await prisma.auditLog.create({
-    data: {
-      action: 'update',
-      entity: 'datacenter',
-      entityId: dc.id,
-      actor: userId,
-      detail: `Updated data center ${dc.name}`,
-      metadata: { before: { name: existing.name, status: existing.status }, after: { name: dc.name, status: dc.status } },
-    },
+  const dc = await prisma.$transaction(async (tx) => {
+    const updated = await tx.dataCenter.update({
+      where: { id },
+      data: updateData,
+    })
+    await tx.auditLog.create({
+      data: {
+        action: 'update',
+        entity: 'datacenter',
+        entityId: updated.id,
+        actor: userId,
+        detail: `Updated data center ${updated.name}`,
+        metadata: { before: { name: existing.name, status: existing.status }, after: { name: updated.name, status: updated.status } },
+      },
+    })
+    return updated
   })
 
   return c.json({ success: true, data: dc })
