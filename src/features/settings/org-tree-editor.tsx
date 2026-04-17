@@ -64,7 +64,7 @@ function TreeNodeItem({ node, depth }: { readonly node: TreeNode; readonly depth
       />
       {hasChildren && node.expanded && (
         <div className="ml-6 space-y-3 border-l border-outline-variant/30 pl-6 mt-3">
-          {node.children!.map((child) => (
+          {node.children.map((child) => (
             <TreeNodeItem key={child.id} node={child} depth={depth + 1} />
           ))}
         </div>

@@ -11,13 +11,21 @@ import { fileURLToPath } from 'url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const srcDir = path.join(__dirname, '..', 'src')
 
+// Skip generated, backend, mock, and route-tree files when scanning for i18n strings.
+const EXCLUDED_DIR_NAMES = new Set(['generated', 'server', 'mocks', 'i18n', 'assets', 'styles'])
+const EXCLUDED_FILE_NAMES = new Set(['routeTree.gen.ts', 'vite-env.d.ts'])
+
 function findTsxFiles(dir) {
   const results = []
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name)
-    if (entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'node_modules') {
+    if (entry.isDirectory()) {
+      if (entry.name.startsWith('.')) continue
+      if (entry.name === 'node_modules') continue
+      if (EXCLUDED_DIR_NAMES.has(entry.name)) continue
       results.push(...findTsxFiles(full))
     } else if (entry.name.endsWith('.tsx')) {
+      if (EXCLUDED_FILE_NAMES.has(entry.name)) continue
       results.push(full)
     }
   }
@@ -130,11 +138,8 @@ function checkLocaleAlignment() {
   return issues
 }
 
-// Main
-const dirs = [
-  path.join(srcDir, 'features'),
-  path.join(srcDir, 'components', 'layout'),
-]
+// Main — scan entire src/ tree; EXCLUDED_DIR_NAMES filters out generated/server/mocks/etc.
+const dirs = [srcDir]
 
 let totalIssues = 0
 
