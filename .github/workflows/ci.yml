@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+# Cancel older runs on the same branch when new commits land.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint · Typecheck · Test · Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Postgres matches docker-compose.yml so Prisma can validate migrations.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: dams_ci
+          POSTGRES_USER: dams
+          POSTGRES_PASSWORD: ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dams -d dams_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      # Minimum-length throwaway secret for CI only.
+      JWT_SECRET: ci-test-secret-at-least-thirty-two-characters-long-abc
+      DATABASE_URL: postgresql://dams:ci_test_password@localhost:5432/dams_ci?schema=public
+      ALLOWED_ORIGINS: http://localhost:5173
+      # Skip husky install step in CI (prepare script otherwise fails without .git).
+      HUSKY: 0
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Validate migrations
+        run: npx prisma migrate deploy
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: i18n check
+        run: npm run check:i18n
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
