@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { DcHeader } from './dc-header'
 import { DcCardFeatured } from './dc-card-featured'
 import { DcCardCompact } from './dc-card-compact'
@@ -10,7 +11,7 @@ import type { DataCenter } from '@/types'
 
 export function DataCentersPage() {
   const { data } = useQuery({
-    queryKey: ['data-centers'],
+    queryKey: qk.dataCenters.list(),
     queryFn: () =>
       api.get<{ success: boolean; data: readonly DataCenter[] }>('/api/data-centers'),
   })

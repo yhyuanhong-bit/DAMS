@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { UploadZone } from './upload-zone'
 import { PreprocessTelemetry } from './preprocess-telemetry'
 import { StagingTable } from './staging-table'
@@ -21,7 +22,7 @@ export function ImportPage() {
   const [currentBatchId, setCurrentBatchId] = useState<string | null>(null)
 
   const { data } = useQuery({
-    queryKey: ['import', 'staging', currentBatchId],
+    queryKey: qk.import.staging(currentBatchId),
     queryFn: () => {
       const params = currentBatchId ? `?batchId=${currentBatchId}` : ''
       return api.get<{ success: boolean; data: readonly StagingRow[] }>(`/api/import/staging${params}`)
@@ -40,10 +41,21 @@ export function ImportPage() {
     setCurrentBatchId(summary.batchId)
   }, [])
 
+  // Narrow existingServer shape so String() usage below is type-safe.
+  interface ExistingServerShape {
+    readonly sn?: string
+    readonly brand?: string
+    readonly model?: string
+    readonly status?: string
+    readonly mgmtIp?: string | null
+    readonly subGroup?: string
+    readonly businessGroup?: string
+  }
+
   // Map staging rows to expected format for StagingTable
   const formattedRows = stagingRows.map((row) => {
     const rawRow = row as StagingRow & {
-      readonly existingServer?: Record<string, unknown> | null
+      readonly existingServer?: ExistingServerShape | null
       readonly changedFields?: readonly string[]
     }
     return {
@@ -58,13 +70,13 @@ export function ImportPage() {
       batchId: row.batchId,
       suggestedMatch: row.suggestedMatch ?? null,
       existingServer: rawRow.existingServer ? {
-        sn: String(rawRow.existingServer.sn ?? ''),
-        brand: String(rawRow.existingServer.brand ?? ''),
-        model: String(rawRow.existingServer.model ?? ''),
-        status: String(rawRow.existingServer.status ?? ''),
-        mgmtIp: rawRow.existingServer.mgmtIp ? String(rawRow.existingServer.mgmtIp) : null,
-        subGroup: String(rawRow.existingServer.subGroup ?? ''),
-        businessGroup: String(rawRow.existingServer.businessGroup ?? ''),
+        sn: rawRow.existingServer.sn ?? '',
+        brand: rawRow.existingServer.brand ?? '',
+        model: rawRow.existingServer.model ?? '',
+        status: rawRow.existingServer.status ?? '',
+        mgmtIp: rawRow.existingServer.mgmtIp ?? null,
+        subGroup: rawRow.existingServer.subGroup ?? '',
+        businessGroup: rawRow.existingServer.businessGroup ?? '',
       } : null,
       changedFields: rawRow.changedFields ?? [],
     }

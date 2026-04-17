@@ -3,10 +3,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { DictFormDialog } from './dict-form-dialog'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { exportToCSV, todayStamp } from '@/lib/export'
 import { useAuthStore } from '@/stores/auth-store'
 import { hasPermission } from '@/lib/permissions'
-import type { AuditLog, DictEntry, UserRole } from '@/types'
+import type { AuditLog, DictEntry } from '@/types'
 
 interface AliasRequest {
   readonly id: string
@@ -26,7 +27,7 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
   const { t } = useTranslation('dictionary')
   const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user)
-  const role = (user?.role ?? 'guest_viewer') as UserRole
+  const role = (user?.role ?? 'guest_viewer')
   const canApprove = hasPermission(role, 'canApproveAliases')
   const [isExportingLog, setIsExportingLog] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -76,7 +77,7 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
     mutationFn: ({ id, status }: { id: string; status: 'approved' | 'rejected' }) =>
       api.put<{ success: boolean }>(`/api/dictionary/requests/${id}`, { status }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dictionary'] })
+      void queryClient.invalidateQueries({ queryKey: qk.dictionary.all })
     },
   })
 
@@ -93,7 +94,7 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
     },
     onSuccess: () => {
       setSelectedIds(new Set())
-      queryClient.invalidateQueries({ queryKey: ['dictionary'] })
+      void queryClient.invalidateQueries({ queryKey: qk.dictionary.all })
     },
   })
 
@@ -126,7 +127,7 @@ export function AliasRequestTable({ requests }: AliasRequestTableProps) {
           ) : null}
           <button
             type="button"
-            onClick={handleExportLog}
+            onClick={() => { void handleExportLog() }}
             disabled={isExportingLog}
             className="border border-outline px-4 py-1 text-[10px] font-bold uppercase hover:bg-surface-container-highest transition-colors disabled:opacity-50"
           >

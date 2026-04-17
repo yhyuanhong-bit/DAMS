@@ -2,13 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import type { DashboardStats } from '@/types'
 
 export function StatusBar() {
   const { t } = useTranslation('common')
 
   const { data: statsData } = useQuery({
-    queryKey: ['dashboard', 'stats'],
+    queryKey: qk.dashboard.stats(),
     queryFn: () => api.get<{ success: boolean; data: DashboardStats }>('/api/dashboard/stats'),
     staleTime: 60_000,
   })

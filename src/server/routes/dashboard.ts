@@ -9,11 +9,11 @@ dashboard.use('/*', authMiddleware)
 dashboard.get('/stats', async (c) => {
   const [totalDCs, totalServers, activeServers, standbyServers, downServers, anomalousEvents] =
     await Promise.all([
-      prisma.dataCenter.count(),
-      prisma.server.count(),
-      prisma.server.count({ where: { status: 'active' } }),
-      prisma.server.count({ where: { status: 'standby' } }),
-      prisma.server.count({ where: { status: 'down' } }),
+      prisma.dataCenter.count({ where: { deletedAt: null } }),
+      prisma.server.count({ where: { deletedAt: null } }),
+      prisma.server.count({ where: { deletedAt: null, status: 'active' } }),
+      prisma.server.count({ where: { deletedAt: null, status: 'standby' } }),
+      prisma.server.count({ where: { deletedAt: null, status: 'down' } }),
       prisma.auditLog.count({
         where: {
           action: { in: ['delete', 'reject'] },
@@ -70,32 +70,44 @@ dashboard.get('/recent-imports', async (c) => {
     take: 10,
   })
 
-  const results = await Promise.all(
-    batches.map(async (batch) => {
-      const rows = await prisma.stagingRow.findMany({
-        where: { batchId: batch.batchId },
-        select: { status: true, committed: true, createdAt: true },
-      })
+  if (batches.length === 0) {
+    return c.json({ success: true, data: [] })
+  }
 
-      const readyCount = rows.filter((r) => r.status === 'ready').length
-      const correctedCount = rows.filter((r) => r.status === 'auto_corrected').length
-      const actionCount = rows.filter((r) => r.status === 'action_required').length
-      const committedCount = rows.filter((r) => r.committed).length
-      const earliestDate = rows.length > 0
-        ? rows.reduce((min, r) => (r.createdAt < min ? r.createdAt : min), rows[0].createdAt)
-        : new Date()
+  const batchIds = batches.map((b) => b.batchId)
+  // Single query for all rows across the top-10 batches — avoids N+1.
+  const allRows = await prisma.stagingRow.findMany({
+    where: { batchId: { in: batchIds } },
+    select: { batchId: true, status: true, committed: true, createdAt: true },
+  })
 
-      return {
-        batchId: batch.batchId,
-        totalRows: batch._count.id,
-        ready: readyCount,
-        autoCorrected: correctedCount,
-        actionRequired: actionCount,
-        committed: committedCount,
-        createdAt: earliestDate.toISOString(),
-      }
-    }),
-  )
+  const byBatch = new Map<string, typeof allRows>()
+  for (const row of allRows) {
+    const arr = byBatch.get(row.batchId) ?? []
+    arr.push(row)
+    byBatch.set(row.batchId, arr)
+  }
+
+  const results = batches.map((batch) => {
+    const rows = byBatch.get(batch.batchId) ?? []
+    const readyCount = rows.filter((r) => r.status === 'ready').length
+    const correctedCount = rows.filter((r) => r.status === 'auto_corrected').length
+    const actionCount = rows.filter((r) => r.status === 'action_required').length
+    const committedCount = rows.filter((r) => r.committed).length
+    const earliestDate = rows.length > 0
+      ? rows.reduce((min, r) => (r.createdAt < min ? r.createdAt : min), rows[0].createdAt)
+      : new Date()
+
+    return {
+      batchId: batch.batchId,
+      totalRows: batch._count.id,
+      ready: readyCount,
+      autoCorrected: correctedCount,
+      actionRequired: actionCount,
+      committed: committedCount,
+      createdAt: earliestDate.toISOString(),
+    }
+  })
 
   return c.json({ success: true, data: results })
 })
@@ -106,24 +118,43 @@ dashboard.get('/org-distribution', async (c) => {
     select: { code: true, name: true },
   })
 
-  const distribution = await Promise.all(
-    orgs.map(async (org) => {
-      const count = await prisma.server.count({
-        where: {
-          OR: [
-            { subGroup: org.code },
-            { businessGroup: org.code },
-            { uploaderUnitCode: org.code },
-          ],
-        },
-      })
-      return { orgCode: org.code, orgName: org.name, serverCount: count }
-    }),
-  )
+  if (orgs.length === 0) {
+    return c.json({ success: true, data: [] })
+  }
 
-  const withServers = distribution.filter((d) => d.serverCount > 0)
+  const orgCodes = orgs.map((o) => o.code)
+  // Pull qualifying rows once; de-dupe per-org with a Set to match original OR semantics.
+  const rows = await prisma.server.findMany({
+    select: { sn: true, subGroup: true, businessGroup: true, uploaderUnitCode: true },
+    where: {
+      deletedAt: null,
+      OR: [
+        { subGroup: { in: orgCodes } },
+        { businessGroup: { in: orgCodes } },
+        { uploaderUnitCode: { in: orgCodes } },
+      ],
+    },
+  })
 
-  return c.json({ success: true, data: withServers })
+  const snsByOrg = new Map<string, Set<string>>()
+  for (const row of rows) {
+    for (const code of [row.subGroup, row.businessGroup, row.uploaderUnitCode]) {
+      if (!orgCodes.includes(code)) continue
+      const set = snsByOrg.get(code) ?? new Set<string>()
+      set.add(row.sn)
+      snsByOrg.set(code, set)
+    }
+  }
+
+  const distribution = orgs
+    .map((org) => ({
+      orgCode: org.code,
+      orgName: org.name,
+      serverCount: snsByOrg.get(org.code)?.size ?? 0,
+    }))
+    .filter((d) => d.serverCount > 0)
+
+  return c.json({ success: true, data: distribution })
 })
 
 export default dashboard

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { KpiCards } from './kpi-cards'
 import { PendingActions } from './pending-actions'
 import { WorldMap } from './world-map'
@@ -16,24 +17,24 @@ export function DashboardPage() {
   const navigate = useNavigate()
   const [fabOpen, setFabOpen] = useState(false)
   const { data: statsData } = useQuery({
-    queryKey: ['dashboard', 'stats'],
+    queryKey: qk.dashboard.stats(),
     queryFn: () => api.get<{ success: boolean; data: DashboardStats }>('/api/dashboard/stats'),
   })
 
   const { data: anomalyData } = useQuery({
-    queryKey: ['dashboard', 'anomalies'],
+    queryKey: qk.dashboard.anomalies(),
     queryFn: () =>
       api.get<{ success: boolean; data: readonly AnomalyDataPoint[] }>('/api/dashboard/anomalies'),
   })
 
   const { data: importsData } = useQuery({
-    queryKey: ['dashboard', 'recent-imports'],
+    queryKey: qk.dashboard.recentImports(),
     queryFn: () =>
       api.get<{ success: boolean; data: readonly RecentImport[] }>('/api/dashboard/recent-imports'),
   })
 
   const { data: orgData } = useQuery({
-    queryKey: ['dashboard', 'org-distribution'],
+    queryKey: qk.dashboard.orgDistribution(),
     queryFn: () =>
       api.get<{ success: boolean; data: readonly OrgDistribution[] }>(
         '/api/dashboard/org-distribution',
@@ -86,14 +87,14 @@ export function DashboardPage() {
         {fabOpen && (
           <>
             <button
-              onClick={() => { setFabOpen(false); navigate({ to: '/inventory' }) }}
+              onClick={() => { setFabOpen(false); void navigate({ to: '/inventory' }) }}
               className="flex items-center gap-2 px-4 py-2 bg-[var(--color-surface-high)] border border-[var(--color-outline-variant)]/30 text-[var(--color-on-surface)] text-xs font-bold uppercase tracking-wider hover:bg-[var(--color-primary-container)] hover:text-[var(--color-on-primary-container)] transition-colors shadow-lg"
             >
               <span className="material-symbols-outlined text-sm">dns</span>
               New Server
             </button>
             <button
-              onClick={() => { setFabOpen(false); navigate({ to: '/import' }) }}
+              onClick={() => { setFabOpen(false); void navigate({ to: '/import' }) }}
               className="flex items-center gap-2 px-4 py-2 bg-[var(--color-surface-high)] border border-[var(--color-outline-variant)]/30 text-[var(--color-on-surface)] text-xs font-bold uppercase tracking-wider hover:bg-[var(--color-primary-container)] hover:text-[var(--color-on-primary-container)] transition-colors shadow-lg"
             >
               <span className="material-symbols-outlined text-sm">upload</span>

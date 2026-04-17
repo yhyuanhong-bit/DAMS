@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import type { DictEntry } from '@/types'
 
 type DialogMode = 'create' | 'edit'
@@ -123,7 +124,7 @@ export function DictFormDialog({ mode, entry, trigger, onSuccess }: DictFormDial
         : api.put<{ success: boolean; data: DictEntry }>(`/api/dictionary/${entry?.id}`, payload)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dictionary'] })
+      void queryClient.invalidateQueries({ queryKey: qk.dictionary.all })
       setOpen(false)
       onSuccess?.()
     },

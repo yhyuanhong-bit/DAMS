@@ -7,26 +7,17 @@ import { useAuthStore } from '@/stores/auth-store'
 import { hasPermission } from '@/lib/permissions'
 import { api } from '@/lib/api'
 import { exportToExcel, todayStamp } from '@/lib/export'
-import type { Server, PaginatedResponse, UserRole } from '@/types'
+import type { Server, PaginatedResponse } from '@/types'
 
 interface InventoryActionsProps {
   readonly totalNodes: number
 }
 
-interface InventorySearch {
-  readonly status?: string
-  readonly org?: string
-  readonly dc?: string
-  readonly search?: string
-  readonly sort?: string
-  readonly order?: 'asc' | 'desc'
-}
-
 export function InventoryActions({ totalNodes }: InventoryActionsProps) {
   const { t } = useTranslation('inventory')
-  const search = useSearch({ from: '/_app/inventory/' }) as InventorySearch
+  const search = useSearch({ from: '/_app/inventory/' })
   const user = useAuthStore((s) => s.user)
-  const role = (user?.role ?? 'guest_viewer') as UserRole
+  const role = (user?.role ?? 'guest_viewer')
   const canEditServers = hasPermission(role, 'canEditServers')
   const canExport = hasPermission(role, 'canExport')
   const [isExporting, setIsExporting] = useState(false)
@@ -92,7 +83,7 @@ export function InventoryActions({ totalNodes }: InventoryActionsProps) {
             variant="secondary"
             icon="download"
             className="px-6 py-2 text-xs font-bold font-headline tracking-widest uppercase"
-            onClick={handleBatchExport}
+            onClick={() => { void handleBatchExport() }}
             disabled={isExporting}
           >
             {isExporting ? t('exporting') : t('batchExport')}

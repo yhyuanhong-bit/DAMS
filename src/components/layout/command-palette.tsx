@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 
 interface SearchResult {
   readonly id: string
@@ -52,20 +53,24 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const listRef = useRef<HTMLDivElement>(null)
 
   const { data, isLoading } = useQuery({
-    queryKey: ['search', debouncedQuery],
+    queryKey: qk.search.query(debouncedQuery),
     queryFn: () => api.get<SearchResponse>(`/api/search?q=${encodeURIComponent(debouncedQuery)}`),
     enabled: debouncedQuery.length > 0,
   })
 
   // Build flat list of results grouped by category
-  const allResults: readonly SearchResult[] = data?.data
-    ? [
-        ...data.data.servers,
-        ...data.data.dataCenters,
-        ...data.data.organizations,
-        ...data.data.dictionary,
-      ]
-    : []
+  const allResults = useMemo<readonly SearchResult[]>(
+    () =>
+      data?.data
+        ? [
+            ...data.data.servers,
+            ...data.data.dataCenters,
+            ...data.data.organizations,
+            ...data.data.dictionary,
+          ]
+        : [],
+    [data?.data],
+  )
 
   const groupedResults: readonly { readonly type: string; readonly items: readonly SearchResult[] }[] = data?.data
     ? [
@@ -90,7 +95,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       onClose()
       setQuery('')
       setDebouncedQuery('')
-      navigate({ to: result.url })
+      void navigate({ to: result.url })
     },
     [navigate, onClose],
   )

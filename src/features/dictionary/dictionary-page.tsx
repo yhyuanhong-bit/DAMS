@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { DictStatsRow } from './dict-stats-row'
 import { AliasRequestTable } from './alias-request-table'
 import { ErrorHeatmap } from './error-heatmap'
@@ -9,26 +10,26 @@ import { IntegrityScore } from './integrity-score'
 import { DictFormDialog } from './dict-form-dialog'
 import { useAuthStore } from '@/stores/auth-store'
 import { hasPermission } from '@/lib/permissions'
-import type { DictEntry, AliasRequest, AuditLog, UserRole } from '@/types'
+import type { DictEntry, AliasRequest, AuditLog } from '@/types'
 
 export function DictionaryPage() {
   const { t } = useTranslation('dictionary')
   const user = useAuthStore((s) => s.user)
-  const role = (user?.role ?? 'guest_viewer') as UserRole
+  const role = (user?.role ?? 'guest_viewer')
   const canEditDict = hasPermission(role, 'canEditDictionary')
 
   const { data: entriesData } = useQuery({
-    queryKey: ['dictionary', 'entries'],
+    queryKey: qk.dictionary.entries(),
     queryFn: () => api.get<{ success: boolean; data: readonly DictEntry[] }>('/api/dictionary'),
   })
 
   const { data: requestsData } = useQuery({
-    queryKey: ['dictionary', 'requests'],
+    queryKey: qk.dictionary.requests(),
     queryFn: () => api.get<{ success: boolean; data: readonly AliasRequest[] }>('/api/dictionary/requests'),
   })
 
   const { data: auditData } = useQuery({
-    queryKey: ['dictionary', 'audit-log'],
+    queryKey: qk.dictionary.auditLog(),
     queryFn: () => api.get<{ success: boolean; data: readonly AuditLog[] }>('/api/dictionary/audit-log'),
   })
 

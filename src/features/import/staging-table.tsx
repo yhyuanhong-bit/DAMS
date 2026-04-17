@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { InlineMapping } from './inline-mapping'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { exportToCSV, todayStamp } from '@/lib/export'
 
 interface ExistingServerData {
@@ -71,7 +72,7 @@ export function StagingTable({ rows, batchId }: StagingTableProps) {
     mutationFn: () =>
       api.post<{ success: boolean; committed?: number }>('/api/import/commit', { batchId: batchId ?? 'latest' }),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['import'] })
+      void queryClient.invalidateQueries({ queryKey: qk.import.all })
       const count = (data as { committed?: number }).committed ?? readyCount
       setCommitResult(`Successfully committed ${count} records`)
       setTimeout(() => setCommitResult(null), 4000)
@@ -82,7 +83,7 @@ export function StagingTable({ rows, batchId }: StagingTableProps) {
     mutationFn: ({ id, status }: { id: string; status: string }) =>
       api.put<{ success: boolean }>(`/api/import/staging/${id}`, { status }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['import'] })
+      void queryClient.invalidateQueries({ queryKey: qk.import.all })
       setEditingRowId(null)
     },
   })

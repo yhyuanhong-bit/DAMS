@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { AssetHero } from './asset-hero'
 import { SpecCards } from './spec-cards'
 import { RawDataPreview } from './raw-data-preview'
@@ -30,7 +31,7 @@ export function AssetDetailPage({ assetId }: AssetDetailPageProps) {
   const { t: tCommon } = useTranslation('common')
   const queryClient = useQueryClient()
   const { data: serverData, isLoading: serverLoading } = useQuery({
-    queryKey: ['server', assetId],
+    queryKey: qk.servers.detail(assetId),
     queryFn: () => api.get<{ success: boolean; data: Server }>(`/api/servers/${assetId}`),
   })
 
@@ -38,7 +39,7 @@ export function AssetDetailPage({ assetId }: AssetDetailPageProps) {
     mutationFn: (sn: string) =>
       api.put<{ success: boolean; data: Server }>(`/api/servers/${sn}/touch`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['server', assetId] })
+      void queryClient.invalidateQueries({ queryKey: qk.servers.all })
     },
   })
 

@@ -1,7 +1,8 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearch, useNavigate } from '@tanstack/react-router'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { InventoryActions } from './inventory-actions'
 import { InventoryFilters } from './inventory-filters'
 import { InventoryTable } from './inventory-table'
@@ -22,7 +23,7 @@ interface InventorySearch {
 }
 
 export function InventoryPage() {
-  const search = useSearch({ from: '/_app/inventory/' }) as InventorySearch
+  const search = useSearch({ from: '/_app/inventory/' })
   const navigate = useNavigate()
   const [selectedSNs, setSelectedSNs] = useState<Set<string>>(new Set())
 
@@ -36,7 +37,7 @@ export function InventoryPage() {
   const stale = search.stale ?? null
 
   const updateSearch = (updates: Partial<InventorySearch>) => {
-    navigate({
+    void navigate({
       to: '/inventory',
       search: {
         ...search,
@@ -47,7 +48,7 @@ export function InventoryPage() {
   }
 
   const { data } = useQuery({
-    queryKey: ['servers', page, status, org, dc, searchTerm, sort, order, stale],
+    queryKey: qk.servers.list({ page, status, org, dc, searchTerm, sort, order, stale }),
     queryFn: () => {
       const params = new URLSearchParams()
       params.set('page', String(page))
@@ -63,7 +64,7 @@ export function InventoryPage() {
     },
   })
 
-  const servers = (data?.data ?? []) as readonly Server[]
+  const servers = useMemo<readonly Server[]>(() => data?.data ?? [], [data?.data])
   const meta = data?.meta ?? { total: 0, page: 1, limit: 10, totalPages: 1 }
 
   const handleToggleSelect = useCallback((sn: string) => {

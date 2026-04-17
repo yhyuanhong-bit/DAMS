@@ -141,7 +141,7 @@ export function InventoryTable({ servers, sort, order, onSortChange, selectedSNs
                   <tr
                     key={server.sn}
                     className={`hover:bg-[var(--color-surface-highest)] transition-colors group cursor-pointer ${isSelected ? 'border-l-2 border-l-[var(--color-primary)]' : ''}`}
-                    onClick={() => navigate({ to: '/inventory/$assetId', params: { assetId: server.sn } })}
+                    onClick={() => { void navigate({ to: '/inventory/$assetId', params: { assetId: server.sn } }) }}
                   >
                     <td className={`px-3 py-4 w-10 ${isSelected ? 'border-l-2 border-l-[var(--color-primary)]' : ''}`}>
                       <button

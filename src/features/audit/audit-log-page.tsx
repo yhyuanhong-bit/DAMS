@@ -1,8 +1,9 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { exportToCSV, todayStamp } from '@/lib/export'
 import type { AuditLog, PaginatedResponse } from '@/types'
 
@@ -114,14 +115,14 @@ export function AuditLogPage() {
   if (dateTo) queryParams.set('dateTo', dateTo)
 
   const { data, isLoading } = useQuery({
-    queryKey: ['audit-log', page, actionFilter, entityFilter, actorFilter, dateFrom, dateTo],
+    queryKey: qk.auditLog.list({ page, actionFilter, entityFilter, actorFilter, dateFrom, dateTo }),
     queryFn: () =>
       api.get<{ success: boolean; data: readonly AuditLog[]; meta: PaginatedResponse<AuditLog>['meta'] }>(
         `/api/audit-log?${queryParams.toString()}`,
       ),
   })
 
-  const logs = data?.data ?? []
+  const logs = useMemo<readonly AuditLog[]>(() => data?.data ?? [], [data?.data])
   const meta = data?.meta ?? { total: 0, page: 1, limit: pageSize, totalPages: 0 }
 
   const handleExport = useCallback(() => {
@@ -134,12 +135,12 @@ export function AuditLogPage() {
       Detail: log.detail ?? '',
     }))
     exportToCSV(csvRows, `GIDC-AuditLog-${todayStamp()}`)
-  }, [logs])
+  }, [logs, t])
 
   const handleEntityClick = (entity: string, entityId: string | null) => {
     const url = buildEntityUrl(entity, entityId)
     if (url) {
-      navigate({ to: url })
+      void navigate({ to: url })
     }
   }
 

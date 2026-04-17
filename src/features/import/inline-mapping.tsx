@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import type { DictEntry } from '@/types'
 
 interface InlineMappingProps {
@@ -28,7 +29,7 @@ export function InlineMapping({ rowId, unmatchedValue, suggestedMatch, onClose }
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   const { data: dictData } = useQuery({
-    queryKey: ['dictionary'],
+    queryKey: qk.dictionary.all,
     queryFn: () => api.get<{ success: boolean; data: readonly DictEntry[] }>('/api/dictionary'),
   })
 
@@ -81,8 +82,8 @@ export function InlineMapping({ rowId, unmatchedValue, suggestedMatch, onClose }
       })
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dictionary'] })
-      queryClient.invalidateQueries({ queryKey: ['import'] })
+      void queryClient.invalidateQueries({ queryKey: qk.dictionary.all })
+      void queryClient.invalidateQueries({ queryKey: qk.import.all })
       onClose()
     },
     onError: (err: Error) => {

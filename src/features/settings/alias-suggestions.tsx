@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 
 interface AliasSuggestion {
   readonly id: string
@@ -21,9 +22,9 @@ export function AliasSuggestions({ suggestions }: AliasSuggestionsProps) {
     mutationFn: ({ id, status }: { id: string; status: 'approved' | 'rejected' }) =>
       api.put<{ success: boolean }>(`/api/dictionary/requests/${id}`, { status }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['settings', 'requests'] })
-      queryClient.invalidateQueries({ queryKey: ['settings', 'dictionary'] })
-      queryClient.invalidateQueries({ queryKey: ['dictionary'] })
+      void queryClient.invalidateQueries({ queryKey: qk.dictionary.requests() })
+      void queryClient.invalidateQueries({ queryKey: qk.dictionary.all })
+      void queryClient.invalidateQueries({ queryKey: qk.dictionary.all })
     },
   })
 
