@@ -2,12 +2,11 @@ import { useTranslation } from 'react-i18next'
 import { DcFormDialog } from './dc-form-dialog'
 import { useAuthStore } from '@/stores/auth-store'
 import { hasPermission } from '@/lib/permissions'
-import type { UserRole } from '@/types'
 
 export function DcHeader() {
   const { t } = useTranslation('dataCenters')
   const user = useAuthStore((s) => s.user)
-  const role = (user?.role ?? 'guest_viewer') as UserRole
+  const role = (user?.role ?? 'guest_viewer')
   const canEditDCs = hasPermission(role, 'canEditDataCenters')
 
   return (

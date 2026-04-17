@@ -35,7 +35,7 @@ export function Topbar() {
   const cycleLang = () => {
     const currentIndex = LANGUAGES.findIndex((l) => l.code === i18n.language)
     const nextIndex = (currentIndex + 1) % LANGUAGES.length
-    i18n.changeLanguage(LANGUAGES[nextIndex].code)
+    void i18n.changeLanguage(LANGUAGES[nextIndex].code)
   }
 
   // Seed sample notifications on first mount
@@ -58,6 +58,8 @@ export function Topbar() {
       const readNotif = seeds.find((s) => s.read)
       if (readNotif) useNotificationStore.getState().markAsRead(readNotif.id)
     }
+    // Seed is mount-only; on language switch the store already has items and bails at the guard above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const currentLang = LANGUAGES.find((l) => l.code === i18n.language)

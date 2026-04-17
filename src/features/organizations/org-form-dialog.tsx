@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import type { OrgNode } from '@/types'
 
 type DialogMode = 'create' | 'edit'
@@ -107,7 +108,7 @@ export function OrgFormDialog({ mode, org, trigger, onSuccess }: OrgFormDialogPr
   const validateForm = createValidateForm(t)
 
   const { data: orgData } = useQuery({
-    queryKey: ['organizations'],
+    queryKey: qk.organizations.list(),
     queryFn: () => api.get<{ success: boolean; data: readonly OrgNode[] }>('/api/organizations'),
     enabled: open,
   })
@@ -148,7 +149,7 @@ export function OrgFormDialog({ mode, org, trigger, onSuccess }: OrgFormDialogPr
         : api.put<{ success: boolean; data: OrgNode }>(`/api/organizations/${org?.id}`, payload)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['organizations'] })
+      void queryClient.invalidateQueries({ queryKey: qk.organizations.list() })
       setOpen(false)
       onSuccess?.()
     },

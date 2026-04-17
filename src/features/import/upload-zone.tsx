@@ -2,6 +2,7 @@ import { useState, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { useFileParser } from './use-file-parser'
 import type { ParsedRow } from './use-file-parser'
 
@@ -45,7 +46,7 @@ export function UploadZone({ onUploadComplete }: UploadZoneProps) {
         })),
       }),
     onSuccess: (response) => {
-      queryClient.invalidateQueries({ queryKey: ['import'] })
+      void queryClient.invalidateQueries({ queryKey: qk.import.all })
       const summary = (response as { data: UploadSummary }).data
       onUploadComplete?.(summary)
     },

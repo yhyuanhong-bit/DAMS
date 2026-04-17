@@ -116,7 +116,7 @@ function parseRows(data: unknown[][]): readonly ParsedRow[] {
   const rows: ParsedRow[] = []
 
   for (let i = 1; i < data.length; i++) {
-    const raw = data[i] as unknown[]
+    const raw = data[i]
     const row: Record<string, string> = {
       sn: '',
       brand: '',
@@ -140,8 +140,19 @@ function parseRows(data: unknown[][]): readonly ParsedRow[] {
     }
 
     for (let j = 0; j < headers.length; j++) {
-      const val = raw[j]
-      row[headers[j]] = val != null ? String(val).trim() : ''
+      const val: unknown = raw[j]
+      // Explicitly narrow before stringifying — some xlsx cells come back as Date/Object.
+      if (val == null) {
+        row[headers[j]] = ''
+      } else if (typeof val === 'string') {
+        row[headers[j]] = val.trim()
+      } else if (typeof val === 'number' || typeof val === 'boolean') {
+        row[headers[j]] = String(val).trim()
+      } else if (val instanceof Date) {
+        row[headers[j]] = val.toISOString()
+      } else {
+        row[headers[j]] = JSON.stringify(val)
+      }
     }
 
     // Skip completely empty rows
@@ -158,7 +169,7 @@ function parseRows(data: unknown[][]): readonly ParsedRow[] {
   return rows
 }
 
-self.onmessage = async (event: MessageEvent) => {
+self.onmessage = (event: MessageEvent) => {
   try {
     const { file, format } = event.data as { file: ArrayBuffer; format: string }
 
@@ -186,7 +197,7 @@ self.onmessage = async (event: MessageEvent) => {
       // xlsx or csv
       const workbook = XLSX.read(file, { type: 'array' })
       const firstSheet = workbook.Sheets[workbook.SheetNames[0]]
-      rawData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as unknown[][]
+      rawData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 })
     }
 
     if (!rawData || rawData.length === 0) {

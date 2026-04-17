@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { OrgFormDialog } from './org-form-dialog'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import type { OrgNode } from '@/types'
 
 interface Contact {
@@ -36,7 +37,7 @@ export function OrgDetailPanel({
   const queryClient = useQueryClient()
 
   const { data: orgTreeData } = useQuery({
-    queryKey: ['organizations'],
+    queryKey: qk.organizations.list(),
     queryFn: () => api.get<{ success: boolean; data: readonly OrgNode[] }>('/api/organizations'),
   })
 
@@ -58,8 +59,8 @@ export function OrgDetailPanel({
     mutationFn: ({ fromOrgCode, toOrgCode }: { fromOrgCode: string; toOrgCode: string }) =>
       api.put<{ success: boolean; data: { transferred: number } }>('/api/servers/bulk-transfer', { fromOrgCode, toOrgCode }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['organizations'] })
-      queryClient.invalidateQueries({ queryKey: ['servers'] })
+      void queryClient.invalidateQueries({ queryKey: qk.organizations.list() })
+      void queryClient.invalidateQueries({ queryKey: qk.servers.all })
       setTransferOpen(false)
       setTargetOrgCode('')
     },
@@ -68,7 +69,7 @@ export function OrgDetailPanel({
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete<{ success: boolean }>(`/api/organizations/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['organizations'] })
+      void queryClient.invalidateQueries({ queryKey: qk.organizations.list() })
       setDecommConfirm(false)
     },
   })

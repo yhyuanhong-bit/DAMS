@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import type { StagingRow } from '@/types'
 
 interface Suggestion {
@@ -69,8 +70,8 @@ export function AiSuggestionCards({ suggestions, stagingRows = [] }: AiSuggestio
         correctedValue: suggestion.target,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['import', 'staging'] })
-      queryClient.invalidateQueries({ queryKey: ['staging'] })
+      void queryClient.invalidateQueries({ queryKey: qk.import.all })
+      void queryClient.invalidateQueries({ queryKey: qk.import.all })
     },
   })
 
@@ -101,8 +102,8 @@ export function AiSuggestionCards({ suggestions, stagingRows = [] }: AiSuggestio
           }),
         ),
       )
-      queryClient.invalidateQueries({ queryKey: ['import', 'staging'] })
-      queryClient.invalidateQueries({ queryKey: ['staging'] })
+      void queryClient.invalidateQueries({ queryKey: qk.import.all })
+      void queryClient.invalidateQueries({ queryKey: qk.import.all })
     } finally {
       setIsResolvingAll(false)
     }
@@ -163,7 +164,7 @@ export function AiSuggestionCards({ suggestions, stagingRows = [] }: AiSuggestio
         </div>
         {visibleSuggestions.length > 0 && (
           <button
-            onClick={handleResolveAll}
+            onClick={() => { void handleResolveAll() }}
             disabled={isResolvingAll}
             className="w-full mt-6 py-3 border border-secondary text-secondary font-headline font-bold text-[10px] tracking-widest hover:bg-secondary hover:text-on-secondary transition-all disabled:opacity-50"
           >

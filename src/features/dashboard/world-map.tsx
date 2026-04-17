@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import type { DataCenter } from '@/types'
 
 interface RegionMarker {
@@ -44,7 +45,7 @@ export function WorldMap() {
   const [viewMode, setViewMode] = useState<'satellite' | 'vector'>('vector')
 
   const { data: dcData } = useQuery({
-    queryKey: ['data-centers'],
+    queryKey: qk.dataCenters.list(),
     queryFn: () => api.get<{ success: boolean; data: readonly DataCenter[] }>('/api/data-centers'),
   })
 

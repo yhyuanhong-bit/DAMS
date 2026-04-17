@@ -2,9 +2,17 @@ import { useTranslation } from 'react-i18next'
 
 interface OrgStatsRowProps {
   readonly totalUnits: number
-  readonly globalCoverage: number
-  readonly dataAccuracy: number
-  readonly pendingTransfers: number
+  readonly globalCoverage: number | null
+  readonly dataAccuracy: number | null
+  readonly pendingTransfers: number | null
+}
+
+function formatPercent(v: number | null): string {
+  return v == null ? '—' : `${v}%`
+}
+
+function formatPadded(v: number | null): string {
+  return v == null ? '—' : String(v).padStart(2, '0')
 }
 
 export function OrgStatsRow({
@@ -33,7 +41,7 @@ export function OrgStatsRow({
           {t('globalCoverage')}
         </div>
         <div className="text-3xl font-headline font-bold text-on-surface mt-1">
-          {globalCoverage}%
+          {formatPercent(globalCoverage)}
         </div>
         <div className="text-outline text-[10px] mt-1">{t('activeTelemetryNodes')}</div>
       </div>
@@ -42,7 +50,7 @@ export function OrgStatsRow({
           {t('dataAccuracy')}
         </div>
         <div className="text-3xl font-headline font-bold text-tertiary mt-1">
-          {dataAccuracy}%
+          {formatPercent(dataAccuracy)}
         </div>
         <div className="text-tertiary-fixed-dim text-[10px] mt-1">{t('l1AuditVerified')}</div>
       </div>
@@ -51,7 +59,7 @@ export function OrgStatsRow({
           {t('pendingTransfers')}
         </div>
         <div className="text-3xl font-headline font-bold text-secondary mt-1">
-          {String(pendingTransfers).padStart(2, '0')}
+          {formatPadded(pendingTransfers)}
         </div>
         <div className="text-secondary-fixed text-[10px] mt-1">{t('actionRequired')}</div>
       </div>

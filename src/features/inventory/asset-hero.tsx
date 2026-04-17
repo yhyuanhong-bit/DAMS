@@ -7,7 +7,7 @@ import { ServerDeleteDialog } from './server-delete-dialog'
 import { useAuthStore } from '@/stores/auth-store'
 import { hasPermission, isAdmin } from '@/lib/permissions'
 import { exportToExcelMultiSheet } from '@/lib/export'
-import type { Server, UserRole } from '@/types'
+import type { Server } from '@/types'
 
 interface AssetHeroProps {
   readonly server: Server
@@ -17,7 +17,7 @@ export function AssetHero({ server }: AssetHeroProps) {
   const { t } = useTranslation('inventory')
   const [isExporting, setIsExporting] = useState(false)
   const user = useAuthStore((s) => s.user)
-  const role = (user?.role ?? 'guest_viewer') as UserRole
+  const role = (user?.role ?? 'guest_viewer')
   const canEditServers = hasPermission(role, 'canEditServers')
   const canDelete = isAdmin(role)
 

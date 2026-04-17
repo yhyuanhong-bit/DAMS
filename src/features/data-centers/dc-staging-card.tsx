@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 
 interface DcStagingCardProps {
   readonly name: string
@@ -20,7 +21,7 @@ export function DcStagingCard({ name, location, completionPercent, dcId }: DcSta
     mutationFn: () =>
       api.put<{ success: boolean }>(`/api/data-centers/${dcId}`, { status: 'operational' }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['data-centers'] })
+      void queryClient.invalidateQueries({ queryKey: qk.dataCenters.list() })
       setShowConfirm(false)
     },
   })

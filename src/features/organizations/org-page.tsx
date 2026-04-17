@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { OrgStatsRow } from './org-stats-row'
 import { OrgTree } from './org-tree'
 import { OrgDetailPanel } from './org-detail-panel'
@@ -55,15 +56,30 @@ function countNodes(nodes: readonly OrgNode[]): number {
   return count
 }
 
+interface DashboardStats {
+  readonly totalDataCenters: number
+  readonly totalServers: number
+  readonly activeServers: number
+  readonly standbyServers: number
+  readonly downServers: number
+  readonly dataAccuracyPercent: number
+  readonly anomalousEvents: number
+}
+
 export function OrganizationsPage() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
 
   const { data } = useQuery({
-    queryKey: ['organizations'],
+    queryKey: qk.organizations.list(),
     queryFn: () => api.get<{ success: boolean; data: readonly OrgNode[] }>('/api/organizations'),
   })
 
-  const orgNodes = data?.data ?? []
+  const { data: statsData } = useQuery({
+    queryKey: qk.dashboard.stats(),
+    queryFn: () => api.get<{ success: boolean; data: DashboardStats }>('/api/dashboard/stats'),
+  })
+
+  const orgNodes = useMemo<readonly OrgNode[]>(() => data?.data ?? [], [data?.data])
 
   const rootNode = orgNodes[0] ?? null
 
@@ -93,9 +109,9 @@ export function OrganizationsPage() {
       <section className="p-6 z-10">
         <OrgStatsRow
           totalUnits={totalUnits}
-          globalCoverage={100}
-          dataAccuracy={86}
-          pendingTransfers={0}
+          globalCoverage={null}
+          dataAccuracy={statsData?.data?.dataAccuracyPercent ?? null}
+          pendingTransfers={null}
         />
       </section>
       <section className="flex-1 flex overflow-hidden p-6 gap-6 z-10">

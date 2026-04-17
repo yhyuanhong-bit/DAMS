@@ -30,7 +30,7 @@ export function LoginTerminal() {
       })
       setStoredToken(res.data.token)
       login(res.data.user)
-      navigate({ to: '/' })
+      void navigate({ to: '/' })
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : t('loginFailed')
       setError(message)
@@ -63,7 +63,7 @@ export function LoginTerminal() {
           </span>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={(e) => { void handleSubmit(e) }} className="space-y-6">
           <div className="space-y-1">
             <label className="block text-[10px] font-bold text-[var(--color-primary)] uppercase tracking-widest pl-1">
               {t('username')}

@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { DictFormDialog } from '@/features/dictionary/dict-form-dialog'
 import type { DictEntry } from '@/types'
 
@@ -43,8 +44,8 @@ export function MappingDictionary({ mappings }: MappingDictionaryProps) {
         next.delete(variables.id)
         return next
       })
-      queryClient.invalidateQueries({ queryKey: ['settings', 'dictionary'] })
-      queryClient.invalidateQueries({ queryKey: ['dictionary'] })
+      void queryClient.invalidateQueries({ queryKey: qk.dictionary.all })
+      void queryClient.invalidateQueries({ queryKey: qk.dictionary.all })
     },
     onError: (_error, variables) => {
       setOptimisticToggles((prev) => {

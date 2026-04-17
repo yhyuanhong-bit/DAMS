@@ -3,12 +3,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { exportToJSON, todayStamp } from '@/lib/export'
 import { RbacMatrix } from './rbac-matrix'
 import { useAuthStore } from '@/stores/auth-store'
 import { useNotificationStore } from '@/stores/notification-store'
 import { isAdmin } from '@/lib/permissions'
-import type { OrgNode, DictEntry, RbacMatrix as RbacMatrixType, UserRole, DashboardStats } from '@/types'
+import type { OrgNode, DictEntry, RbacMatrix as RbacMatrixType, DashboardStats } from '@/types'
 
 type AccessLevel = 'full' | 'read' | 'none'
 
@@ -65,7 +66,7 @@ export function SettingsPage() {
   const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user)
   const addNotification = useNotificationStore((s) => s.addNotification)
-  const role = (user?.role ?? 'guest_viewer') as UserRole
+  const role = (user?.role ?? 'guest_viewer')
   const isAdminUser = isAdmin(role)
   const [isExportingSchema, setIsExportingSchema] = useState(false)
 
@@ -76,12 +77,12 @@ export function SettingsPage() {
   }, [])
 
   const { data: rbacData } = useQuery({
-    queryKey: ['settings', 'rbac'],
+    queryKey: qk.settings.rbac(),
     queryFn: () => api.get<{ success: boolean; data: RbacMatrixType }>('/api/settings/rbac'),
   })
 
   const { data: statsData } = useQuery({
-    queryKey: ['dashboard', 'stats'],
+    queryKey: qk.dashboard.stats(),
     queryFn: () => api.get<{ success: boolean; data: DashboardStats }>('/api/dashboard/stats'),
   })
 
@@ -89,8 +90,8 @@ export function SettingsPage() {
     mutationFn: (updatedMatrix: RbacMatrixType) =>
       api.put<{ success: boolean }>('/api/settings/rbac', updatedMatrix),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['settings', 'rbac'] })
-      queryClient.invalidateQueries({ queryKey: ['rbac'] })
+      void queryClient.invalidateQueries({ queryKey: qk.settings.rbac() })
+      void queryClient.invalidateQueries({ queryKey: qk.settings.all })
       addNotification({
         id: `rbac-save-${Date.now()}`,
         title: t('configSaved'),
@@ -134,12 +135,12 @@ export function SettingsPage() {
         if (!updatedMatrix[matrixKey]) {
           updatedMatrix[matrixKey] = {}
         }
-        updatedMatrix[matrixKey][permissionKey] = [...accessToActions(accessLevel as AccessLevel)]
+        updatedMatrix[matrixKey][permissionKey] = [...accessToActions(accessLevel)]
       }
     }
 
     saveRbacMutation.mutate(updatedMatrix as RbacMatrixType)
-  }, [rbacData, saveRbacMutation, addNotification])
+  }, [rbacData, saveRbacMutation, addNotification, t])
 
   const rbacMatrix = rbacData?.data
   const rbacRows = rbacMatrix ? rbacToRows(rbacMatrix) : []
@@ -164,7 +165,8 @@ export function SettingsPage() {
             <button
               type="button"
               disabled={isExportingSchema}
-              onClick={async () => {
+              onClick={() => {
+                void (async () => {
                 setIsExportingSchema(true)
                 try {
                   const [orgsRes, dictRes] = await Promise.all([
@@ -182,6 +184,7 @@ export function SettingsPage() {
                 } finally {
                   setIsExportingSchema(false)
                 }
+                })()
               }}
               className="bg-surface-container-highest text-on-surface px-6 py-2 font-headline text-xs tracking-widest uppercase hover:bg-surface-bright transition-colors border border-outline-variant/20 disabled:opacity-50"
             >

@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import type { Server } from '@/types'
 
 interface ServerDeleteDialogProps {
@@ -31,7 +32,7 @@ export function ServerDeleteDialog({ server, trigger, onSuccess }: ServerDeleteD
   const mutation = useMutation({
     mutationFn: () => api.delete<{ success: boolean }>(`/api/servers/${server.sn}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['servers'] })
+      void queryClient.invalidateQueries({ queryKey: qk.servers.all })
       setOpen(false)
       onSuccess?.()
     },

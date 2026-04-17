@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { Progress } from '@/components/ui/progress'
 import type { DashboardStats } from '@/types'
 
@@ -8,7 +9,7 @@ export function TelemetrySummary() {
   const { t } = useTranslation('inventory')
 
   const { data: statsData } = useQuery({
-    queryKey: ['dashboard', 'stats'],
+    queryKey: qk.dashboard.stats(),
     queryFn: () => api.get<{ success: boolean; data: DashboardStats }>('/api/dashboard/stats'),
   })
 

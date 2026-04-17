@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import type { DataCenter, OrgNode } from '@/types'
 
 type DialogMode = 'create' | 'edit'
@@ -108,7 +109,7 @@ export function DcFormDialog({ mode, dataCenter, trigger, onSuccess }: DcFormDia
   ]
 
   const { data: orgData } = useQuery({
-    queryKey: ['organizations'],
+    queryKey: qk.organizations.list(),
     queryFn: () => api.get<{ success: boolean; data: readonly OrgNode[] }>('/api/organizations'),
     enabled: open,
   })
@@ -153,7 +154,7 @@ export function DcFormDialog({ mode, dataCenter, trigger, onSuccess }: DcFormDia
         : api.put<{ success: boolean; data: DataCenter }>(`/api/data-centers/${dataCenter?.id}`, payload)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['data-centers'] })
+      void queryClient.invalidateQueries({ queryKey: qk.dataCenters.list() })
       setOpen(false)
       onSuccess?.()
     },

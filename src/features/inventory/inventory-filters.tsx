@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { cn } from '@/lib/utils'
 import type { DashboardStats, DataCenter, OrgNode } from '@/types'
 
@@ -41,17 +42,17 @@ export function InventoryFilters({
   const { t } = useTranslation('inventory')
 
   const { data: orgData } = useQuery({
-    queryKey: ['organizations'],
+    queryKey: qk.organizations.list(),
     queryFn: () => api.get<{ success: boolean; data: readonly OrgNode[] }>('/api/organizations'),
   })
 
   const { data: dcData } = useQuery({
-    queryKey: ['data-centers'],
+    queryKey: qk.dataCenters.list(),
     queryFn: () => api.get<{ success: boolean; data: readonly DataCenter[] }>('/api/data-centers'),
   })
 
   const { data: statsData } = useQuery({
-    queryKey: ['dashboard', 'stats'],
+    queryKey: qk.dashboard.stats(),
     queryFn: () => api.get<{ success: boolean; data: DashboardStats }>('/api/dashboard/stats'),
   })
 

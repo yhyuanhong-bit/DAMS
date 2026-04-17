@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import type { AliasRequest, StagingRow, RecentImport } from '@/types'
 
 interface ActionCard {
@@ -18,13 +19,13 @@ export function PendingActions() {
   const { t } = useTranslation('dashboard')
 
   const { data: requestsData } = useQuery({
-    queryKey: ['pending-actions', 'requests'],
+    queryKey: qk.pendingActions.requests(),
     queryFn: () =>
       api.get<{ success: boolean; data: readonly AliasRequest[] }>('/api/dictionary/requests'),
   })
 
   const { data: stagingData } = useQuery({
-    queryKey: ['pending-actions', 'staging'],
+    queryKey: qk.pendingActions.staging(),
     queryFn: () =>
       api.get<{ success: boolean; data: readonly StagingRow[]; meta?: { total?: number } }>(
         '/api/import/staging',
@@ -32,12 +33,12 @@ export function PendingActions() {
   })
 
   const { data: staleData } = useQuery({
-    queryKey: ['pending-actions', 'stale'],
+    queryKey: qk.pendingActions.stale(),
     queryFn: () => api.get<{ success: boolean; data: { count: number } }>('/api/servers/stale'),
   })
 
   const { data: importsData } = useQuery({
-    queryKey: ['pending-actions', 'active-imports'],
+    queryKey: qk.pendingActions.activeImports(),
     queryFn: () =>
       api.get<{ success: boolean; data: readonly RecentImport[] }>('/api/dashboard/recent-imports'),
   })

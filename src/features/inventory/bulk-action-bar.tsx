@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { qk } from '@/lib/query-keys'
 import { useNotificationStore } from '@/stores/notification-store'
 import {
   Dialog,
@@ -55,7 +56,7 @@ export function BulkActionBar({ selectedSNs, onClear }: BulkActionBarProps) {
   const snsArray = Array.from(selectedSNs)
 
   const { data: orgData } = useQuery({
-    queryKey: ['organizations'],
+    queryKey: qk.organizations.list(),
     queryFn: () => api.get<{ success: boolean; data: readonly OrgNode[] }>('/api/organizations'),
   })
 
@@ -79,7 +80,7 @@ export function BulkActionBar({ selectedSNs, onClear }: BulkActionBarProps) {
     mutationFn: (status: string) =>
       api.put<{ success: boolean; data: { updated: number } }>('/api/servers/bulk-status', { sns: snsArray, status }),
     onSuccess: (res, status) => {
-      queryClient.invalidateQueries({ queryKey: ['servers'] })
+      void queryClient.invalidateQueries({ queryKey: qk.servers.all })
       addNotification({
         id: `bulk-status-${Date.now()}`,
         title: t('bulkStatusSuccess'),
@@ -107,7 +108,7 @@ export function BulkActionBar({ selectedSNs, onClear }: BulkActionBarProps) {
     mutationFn: (toOrgCode: string) =>
       api.put<{ success: boolean; data: { transferred: number } }>('/api/servers/bulk-transfer', { sns: snsArray, toOrgCode }),
     onSuccess: (res, toOrgCode) => {
-      queryClient.invalidateQueries({ queryKey: ['servers'] })
+      void queryClient.invalidateQueries({ queryKey: qk.servers.all })
       addNotification({
         id: `bulk-transfer-${Date.now()}`,
         title: t('bulkTransferSuccess'),
@@ -135,7 +136,7 @@ export function BulkActionBar({ selectedSNs, onClear }: BulkActionBarProps) {
     mutationFn: () =>
       api.delete<{ success: boolean; data: { decommissioned: number } }>('/api/servers/bulk', { sns: snsArray }),
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ['servers'] })
+      void queryClient.invalidateQueries({ queryKey: qk.servers.all })
       addNotification({
         id: `bulk-decom-${Date.now()}`,
         title: t('bulkDecommissionSuccess'),

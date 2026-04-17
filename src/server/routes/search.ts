@@ -29,6 +29,7 @@ searchRoutes.get('/', async (c) => {
   const [servers, dataCenters, organizations, dictionary] = await Promise.all([
     prisma.server.findMany({
       where: {
+        deletedAt: null,
         OR: [
           { sn: { contains: term, mode: 'insensitive' } },
           { brand: { contains: term, mode: 'insensitive' } },
@@ -41,6 +42,7 @@ searchRoutes.get('/', async (c) => {
     }),
     prisma.dataCenter.findMany({
       where: {
+        deletedAt: null,
         OR: [
           { name: { contains: term, mode: 'insensitive' } },
           { location: { contains: term, mode: 'insensitive' } },
@@ -52,6 +54,7 @@ searchRoutes.get('/', async (c) => {
     }),
     prisma.organization.findMany({
       where: {
+        deletedAt: null,
         OR: [
           { name: { contains: term, mode: 'insensitive' } },
           { code: { contains: term, mode: 'insensitive' } },
