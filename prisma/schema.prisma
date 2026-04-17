@@ -123,6 +123,10 @@ model LifecycleEvent {
 }
 
 // User accounts with RBAC
+// Two-dimensional lifecycle:
+//   - `active`: temporary disable (can be toggled, login rejected, user still listed)
+//   - `deletedAt`: soft-delete tombstone (user no longer appears in lists)
+// Hard-delete is not supported — audit log entries reference user rows.
 model User {
   id            String   @id @default(cuid())
   username      String   @unique
@@ -135,9 +139,11 @@ model User {
   active        Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+  deletedAt     DateTime?
 
   @@index([role])
   @@index([orgCode])
+  @@index([deletedAt])
 }
 
 // Alias requests (dictionary governance workflow)

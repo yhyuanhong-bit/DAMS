@@ -17,7 +17,9 @@ auth.post('/login', zValidator('json', loginSchema), async (c) => {
 
   // Note: return identical generic 'Invalid credentials' message for inactive/nonexistent/wrong-pw
   // to avoid user enumeration. The `code` differentiates for logging/ops, not for UI messaging.
-  if (!user) {
+  // Soft-deleted users are treated exactly like nonexistent — no hint that
+  // the account ever existed.
+  if (!user || user.deletedAt) {
     return errorResponse(c, ErrorCode.INVALID_CREDENTIALS, 'Invalid credentials', 401)
   }
   if (!user.active) {
@@ -86,7 +88,7 @@ auth.get('/me', authMiddleware, async (c) => {
     include: { org: true },
   })
 
-  if (!user) {
+  if (!user || user.deletedAt) {
     return errorResponse(c, ErrorCode.NOT_FOUND, 'User not found', 404)
   }
 

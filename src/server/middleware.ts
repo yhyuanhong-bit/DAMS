@@ -34,16 +34,21 @@ export async function authMiddleware(c: Context, next: Next): Promise<Response |
     return errorResponse(c, ErrorCode.TOKEN_EXPIRED, 'Token has been revoked', 401)
   }
 
-  // Fetch orgCode from database for scope filtering
+  // Fetch user for scope filtering + account-state checks. Soft-deleted or
+  // deactivated accounts cannot use their token even if the signature is valid.
   const user = await prisma.user.findUnique({
     where: { id: payload.userId },
-    select: { orgCode: true },
+    select: { orgCode: true, active: true, deletedAt: true },
   })
+
+  if (!user || user.deletedAt || !user.active) {
+    return errorResponse(c, ErrorCode.ACCOUNT_INACTIVE, 'Account is no longer active', 401)
+  }
 
   c.set('user', {
     userId: payload.userId,
     role: payload.role,
-    orgCode: user?.orgCode ?? '',
+    orgCode: user.orgCode,
     jti: payload.jti,
   } satisfies AuthUser)
   await next()
