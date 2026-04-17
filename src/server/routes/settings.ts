@@ -1,10 +1,23 @@
 import { Hono } from 'hono'
-import { zValidator } from '@hono/zod-validator'
 import { prisma } from '../db.js'
 import { authMiddleware, getUser } from '../middleware.js'
 import { requirePermission } from '../lib/rbac.js'
-import { rbacMatrixUpdateSchema } from '../schemas.js'
+import { ErrorCode, errorResponse } from '../lib/errors.js'
 
+/**
+ * Displayed RBAC matrix. This is a UI-facing projection — the *real*
+ * authorization source is ROLE_PERMISSIONS in src/shared/permissions.ts,
+ * which the authMiddleware actually checks. The matrix below is kept in
+ * sync by hand and exposed read-only so ops can inspect what each role
+ * is allowed to do.
+ *
+ * Writing to this matrix would be misleading: the previous implementation
+ * mutated a process-local `let` that had no effect on authorization and
+ * was lost on restart. PUT now returns 501 until we either:
+ *   (a) persist overrides to a new `RolePermission` table and read them
+ *       in the middleware, or
+ *   (b) remove the settings page "save" affordance entirely.
+ */
 const RBAC_MATRIX: Record<string, Record<string, readonly string[]>> = {
   central_admin: {
     servers: ['create', 'read', 'update', 'delete'],
@@ -53,34 +66,32 @@ const RBAC_MATRIX: Record<string, Record<string, readonly string[]>> = {
   },
 }
 
-let rbacMatrix = { ...RBAC_MATRIX }
-
 const settings = new Hono()
 
 settings.use('/*', authMiddleware)
 
 settings.get('/rbac', (c) => {
-  return c.json({ success: true, data: rbacMatrix })
+  return c.json({ success: true, data: RBAC_MATRIX, readOnly: true })
 })
 
-settings.put('/rbac', requirePermission('canEditRbac'), zValidator('json', rbacMatrixUpdateSchema), async (c) => {
+settings.put('/rbac', requirePermission('canEditRbac'), async (c) => {
   const { userId } = getUser(c)
-  const body = c.req.valid('json')
-
-  const before = { ...rbacMatrix }
-  rbacMatrix = { ...rbacMatrix, ...body }
-
+  // Audit the attempt even though we reject it — helps catch UI
+  // regressions where the save button is mistakenly re-enabled.
   await prisma.auditLog.create({
     data: {
-      action: 'update',
+      action: 'rbac_edit_attempted',
       entity: 'rbac',
       actor: userId,
-      detail: 'Updated RBAC matrix configuration',
-      metadata: { before, after: rbacMatrix },
+      detail: 'RBAC matrix edit attempted — endpoint not implemented (persisted overrides require schema work)',
     },
   })
-
-  return c.json({ success: true, data: rbacMatrix })
+  return errorResponse(
+    c,
+    ErrorCode.FEATURE_NOT_IMPLEMENTED,
+    'RBAC matrix is currently read-only. Editing requires a schema migration for persisted overrides — contact engineering.',
+    501,
+  )
 })
 
 export default settings

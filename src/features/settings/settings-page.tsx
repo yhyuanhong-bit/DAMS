@@ -78,8 +78,13 @@ export function SettingsPage() {
 
   const { data: rbacData } = useQuery({
     queryKey: qk.settings.rbac(),
-    queryFn: () => api.get<{ success: boolean; data: RbacMatrixType }>('/api/settings/rbac'),
+    queryFn: () =>
+      api.get<{ success: boolean; data: RbacMatrixType; readOnly?: boolean }>(
+        '/api/settings/rbac',
+      ),
   })
+
+  const rbacReadOnly = rbacData?.readOnly === true
 
   const { data: statsData } = useQuery({
     queryKey: qk.dashboard.stats(),
@@ -192,9 +197,10 @@ export function SettingsPage() {
             </button>
             <button
               type="button"
-              disabled={saveRbacMutation.isPending}
+              disabled={saveRbacMutation.isPending || rbacReadOnly}
               onClick={handleSaveConfiguration}
-              className="bg-primary text-on-primary px-6 py-2 font-headline text-xs tracking-widest uppercase font-bold hover:brightness-110 transition-all shadow-[0_0_20px_rgba(0,229,255,0.2)] disabled:opacity-50"
+              title={rbacReadOnly ? 'RBAC matrix is currently read-only' : undefined}
+              className="bg-primary text-on-primary px-6 py-2 font-headline text-xs tracking-widest uppercase font-bold hover:brightness-110 transition-all shadow-[0_0_20px_rgba(0,229,255,0.2)] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saveRbacMutation.isPending ? 'Saving...' : t('saveConfiguration')}
             </button>
