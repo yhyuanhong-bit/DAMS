@@ -20,9 +20,11 @@ model Organization {
   users     User[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  deletedAt DateTime?
 
   @@index([parentId])
   @@index([level])
+  @@index([deletedAt])
 }
 
 // Standard dictionary for data governance
@@ -56,9 +58,11 @@ model DataCenter {
   servers         Server[]
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  deletedAt       DateTime?
 
   @@index([status])
   @@index([ownerUnitCode])
+  @@index([deletedAt])
 }
 
 // Physical server (core asset)
@@ -94,12 +98,14 @@ model Server {
   originalData    Json?    // Original upload data for audit
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  deletedAt       DateTime?
   lifecycleEvents LifecycleEvent[]
 
   @@index([status])
   @@index([dataCenterId])
   @@index([businessGroup])
   @@index([uploaderUnitCode])
+  @@index([deletedAt])
 }
 
 // Lifecycle audit trail
@@ -169,6 +175,19 @@ model StagingRow {
 
   @@index([batchId])
   @@index([status])
+}
+
+// Revoked JWT tokens (logout, password reset, forced expiry).
+// The middleware checks this table on every request. Rows whose expiresAt is
+// in the past can be pruned — a periodic cleanup job should delete them.
+model RevokedToken {
+  jti       String   @id
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@index([userId])
 }
 
 // Audit log for all system actions
